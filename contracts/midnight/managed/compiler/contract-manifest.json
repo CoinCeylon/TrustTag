@@ -8,26 +8,52 @@
     "type": "directory",
     "contract-info.json": {
       "type": "file",
-      "size": 247,
-      "hash": "97c1c25528d7e43eb357db94a76be315edff76f31bd0742eb72ef5844d74758b"
+      "size": 1837,
+      "hash": "c1ded486aff123b5e43416baaa411a17420ee1edc27494dd486e840293c0bcd1"
     }
   },
   "contract": {
     "type": "directory",
     "index.d.ts": {
       "type": "file",
-      "size": 996,
-      "hash": "0a9fc86c3dd0f3a1d8873a209ed46d3ac4b1afdab6afa1e0bdd0c1c7fb854a03"
+      "size": 2214,
+      "hash": "558aabba1c77e021198ae3c4264e90c4c7948e2902458649b699eb87f841d07f"
     },
     "index.js": {
       "type": "file",
-      "size": 6461,
-      "hash": "3ef4df4eab184345f361f71d508aeb31a8dd5959dfe99f181ec21ddf48d53233"
+      "size": 60201,
+      "hash": "ab48180b0aa72247cb6fb38f4a595628aba17d7713938f4e675adbdbc1a515a6"
     },
     "index.js.map": {
       "type": "file",
-      "size": 337,
-      "hash": "9396ecd2a24a1576468d84152c23bc06fe517abc4a63a03e45b88d6331428061"
+      "size": 1780,
+      "hash": "10d36d81516aec9852fbd035e9062724478039b2baca9f5c1367e1dd0fd200f1"
+    }
+  },
+  "zkir": {
+    "type": "directory",
+    "registerSeller.bzkir": {
+      "type": "file",
+      "size": 1223,
+      "hash": "32161ebd08d927c8cd62649339caf1cad3a0aaa2b31c362238b534657702bb3c"
+    },
+    "registerSeller.zkir": {
+      "type": "file",
+      "size": 4018,
+      "hash": "cb65e16afbd72fbce54baa5ac95cdc50c1803b189fa24d33b349eb12735fba10"
+    }
+  },
+  "keys": {
+    "type": "directory",
+    "registerSeller.prover": {
+      "type": "file",
+      "size": 11277783,
+      "hash": "f46e07390c8b8e1efc365f516a6908d47c2382bdd0e73f68592edfd5887d63e2"
+    },
+    "registerSeller.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "02c42c735ccb2f3b5123a6a78da1c27108595e9591c56e6239bf360ba5f045da"
     }
   }
 }

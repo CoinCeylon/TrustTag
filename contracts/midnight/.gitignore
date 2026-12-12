@@ -1,0 +1,2 @@
+# Proving/verifying keys are ~11 MB per circuit; regenerate them with `pnpm compile`.
+managed/keys/
