@@ -29,10 +29,27 @@ export ledger ratingSum: Map<Bytes<32>, Counter>;
 // Depth 16 = room for 65,536 deliveries.
 export ledger commitments: HistoricMerkleTree<16, Bytes<32>>;
 
+// Every nullifier already used. A pass whose nullifier is in here can't review again.
+export ledger nullifiers: Set<Bytes<32>>;
+
+// One public record per review, keyed by its nullifier. No buyer data.
+export struct ReviewRecord {
+  sellerKey: Bytes<32>;
+  reviewHash: Bytes<32>;
+  rating: Uint<8>;
+}
+export ledger reviews: Map<Bytes<32>, ReviewRecord>;
+
 // ---------- Private input (stays on the caller's machine) ----------
 
 // The operator's secret key. Only the TrustTag server has it.
 witness operatorSecretKey(): Bytes<32>;
+
+// The buyer's secret review pass (from the # part of their review link).
+witness reviewSecret(): Bytes<32>;
+
+// Where the buyer's commitment sits in the commitments tree. Found off-chain from the public tree.
+witness commitmentPath(commitment: Bytes<32>): MerkleTreePath<16, Bytes<32>>;
 
 // ---------- Setup ----------
 
@@ -91,4 +108,31 @@ export circuit addCommitment(sellerKey: Bytes<32>, commitment: Bytes<32>): [] {
   assert(sellers.member(key), "Seller is not registered");
   commitments.insert(disclose(commitment));
   deliveryCount.lookup(key).increment(1);
+}
+
+// Anyone holding a review pass. Posts ONE anonymous review for a seller.
+// The zero-knowledge proof shows "I know a secret whose commitment is in the tree for this seller"
+// without revealing the secret or which commitment it is.
+export circuit submitReview(sellerKey: Bytes<32>, rating: Uint<8>, reviewHash: Bytes<32>): [] {
+  const key = disclose(sellerKey);
+  const stars = disclose(rating);
+  assert(sellers.member(key), "Seller is not registered");
+  assert(stars >= 1 && stars <= 5, "Rating must be between 1 and 5");
+
+  // 1. The pass belongs to a real delivery from THIS seller.
+  const secret = reviewSecret();
+  const commitment = computeCommitment(secret, sellerKey);
+  const path = commitmentPath(commitment);
+  assert(disclose(path.leaf == commitment), "Invalid review pass");
+  assert(commitments.checkRoot(disclose(merkleTreePathRoot<16, Bytes<32>>(path))), "Invalid review pass");
+
+  // 2. The pass hasn't been used before.
+  const nullifier = disclose(computeNullifier(secret));
+  assert(!nullifiers.member(nullifier), "Review pass already used");
+
+  // 3. Record the review publicly.
+  nullifiers.insert(nullifier);
+  reviewCount.lookup(key).increment(1);
+  ratingSum.lookup(key).increment(stars);
+  reviews.insert(nullifier, ReviewRecord { sellerKey: key, reviewHash: disclose(reviewHash), rating: stars });
 }
