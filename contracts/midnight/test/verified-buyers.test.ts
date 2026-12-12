@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { VerifiedBuyersSimulator, filledKey, hexToBytes } from "./simulator.js";
+import { pureCircuits } from "../managed/contract/index.js";
+import {
+  VerifiedBuyersSimulator,
+  bytesToHex,
+  filledKey,
+  hexToBytes,
+} from "./simulator.js";
 
 const OPERATOR_KEY = filledKey(1);
 const STRANGER_KEY = filledKey(2);
@@ -118,5 +124,50 @@ describe("addCommitment", () => {
     const oldRoot = sim.ledger().commitments.root();
     await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_B);
     expect(sim.ledger().commitments.checkRoot(oldRoot)).toBe(true);
+  });
+});
+
+describe("computeCommitment and computeNullifier", () => {
+  const SECRET = filledKey(1);
+  const OTHER_SECRET = filledKey(3);
+  const { computeCommitment, computeNullifier } = pureCircuits;
+
+  // Pinned test vectors: if these change, every commitment already on chain
+  // becomes unusable. Copy them into P2's tests too.
+  it("matches the pinned test vectors", () => {
+    expect(bytesToHex(computeCommitment(SECRET, NIMMI))).toBe(
+      "a815a22b010c14a813ecd1b8f5a120102a6b23a9be6d66cbafd08bce1b1ed141",
+    );
+    expect(bytesToHex(computeNullifier(SECRET))).toBe(
+      "743091d4aa9b11089fa8bb44899d4a63cbdc3a4fcf76ff209ce8942bfb3fbb80",
+    );
+  });
+
+  it("gives the same answer every time", () => {
+    expect(computeCommitment(SECRET, NIMMI)).toEqual(
+      computeCommitment(SECRET, NIMMI),
+    );
+    expect(computeNullifier(SECRET)).toEqual(computeNullifier(SECRET));
+  });
+
+  it("ties a commitment to one seller", () => {
+    expect(computeCommitment(SECRET, NIMMI)).not.toEqual(
+      computeCommitment(SECRET, OTHER_SELLER),
+    );
+  });
+
+  it("gives different secrets different hashes", () => {
+    expect(computeCommitment(SECRET, NIMMI)).not.toEqual(
+      computeCommitment(OTHER_SECRET, NIMMI),
+    );
+    expect(computeNullifier(SECRET)).not.toEqual(
+      computeNullifier(OTHER_SECRET),
+    );
+  });
+
+  it("never reveals the secret or matches the commitment", () => {
+    const nullifier = computeNullifier(SECRET);
+    expect(nullifier).not.toEqual(SECRET);
+    expect(nullifier).not.toEqual(computeCommitment(SECRET, NIMMI));
   });
 });

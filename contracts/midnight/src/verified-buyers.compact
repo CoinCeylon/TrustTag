@@ -48,6 +48,21 @@ circuit operatorHash(sk: Bytes<32>): Bytes<32> {
   return persistentHash<Vector<2, Bytes<32>>>([pad(32, "trusttag:operator"), sk]);
 }
 
+// ---------- Shared hashes (P2's TypeScript calls these through pureCircuits) ----------
+
+// commitment = hash("trusttag:commitment", secret, sellerKey).
+// Stored in the tree at delivery; ties a review pass to ONE seller.
+export pure circuit computeCommitment(secret: Bytes<32>, sellerKey: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "trusttag:commitment"), secret, sellerKey]);
+}
+
+// nullifier = hash("trusttag:nullifier", secret).
+// Published when a review is posted, so the same pass can't be used twice.
+// It doesn't include the seller, and it can't be linked back to the commitment.
+export pure circuit computeNullifier(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "trusttag:nullifier"), secret]);
+}
+
 // Stops the transaction unless the caller holds the operator secret key.
 circuit assertOperator(): [] {
   assert(disclose(operatorHash(operatorSecretKey()) == operatorKeyHash), "Only the operator can do this");

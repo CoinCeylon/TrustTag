@@ -21,9 +21,16 @@ export type ProvableCircuits<PS> = {
 }
 
 export type PureCircuits = {
+  computeCommitment(secret_0: Uint8Array, sellerKey_0: Uint8Array): Uint8Array;
+  computeNullifier(secret_0: Uint8Array): Uint8Array;
 }
 
 export type Circuits<PS> = {
+  computeCommitment(context: __compactRuntime.CircuitContext<PS>,
+                    secret_0: Uint8Array,
+                    sellerKey_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, Uint8Array>>;
+  computeNullifier(context: __compactRuntime.CircuitContext<PS>,
+                   secret_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, Uint8Array>>;
   registerSeller(context: __compactRuntime.CircuitContext<PS>,
                  sellerKey_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
   addCommitment(context: __compactRuntime.CircuitContext<PS>,

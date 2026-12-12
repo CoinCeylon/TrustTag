@@ -100,3 +100,8 @@ export function hexToBytes(hex: string): Uint8Array {
 export function filledKey(n: number): Uint8Array {
   return new Uint8Array(32).fill(n);
 }
+
+/** Turns 32 bytes back into our Hex32 format (64 lowercase hex chars). */
+export function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}

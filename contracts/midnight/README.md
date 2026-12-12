@@ -49,6 +49,29 @@ pnpm --filter @trusttag/midnight-contract run deploy   # needs MIDNIGHT_OPERATOR
 
 After deploying, put the address in your `.env` as `MIDNIGHT_CONTRACT_ADDRESS` and `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`, and post it in `#interfaces` for everyone.
 
+## For P2: using the compiled contract
+
+Add `"@trusttag/midnight-contract": "workspace:*"` to `packages/midnight-client` and import it through the package (never through file paths):
+
+```ts
+import { Contract, ledger, pureCircuits } from "@trusttag/midnight-contract";
+
+// The ONLY way to compute these (docs/INTERFACES.md §1). Inputs and outputs are 32-byte Uint8Arrays.
+const commitment = pureCircuits.computeCommitment(secret, sellerKey);
+const nullifier = pureCircuits.computeNullifier(secret);
+```
+
+The zk config (keys + zkir) lives at `@trusttag/midnight-contract/managed/…`. Run `compile` first so `managed/keys/` exists.
+
+**Test vectors** (pinned in `test/verified-buyers.test.ts`; your code must produce the same):
+
+| Call | Result (hex) |
+| --- | --- |
+| `computeCommitment(0x01×32, sellerKeyFromSlug("nimmis-batiks"))` | `a815a22b010c14a813ecd1b8f5a120102a6b23a9be6d66cbafd08bce1b1ed141` |
+| `computeNullifier(0x01×32)` | `743091d4aa9b11089fa8bb44899d4a63cbdc3a4fcf76ff209ce8942bfb3fbb80` |
+
+What's inside: `computeCommitment = persistentHash([pad(32, "trusttag:commitment"), secret, sellerKey])`, `computeNullifier = persistentHash([pad(32, "trusttag:nullifier"), secret])`. Don't re-implement them; call `pureCircuits`.
+
 ## Versions (P1 pins these for the whole team)
 
 Use the versions in the official Midnight support matrix. At the time of writing (ledger 9): Compact toolchain **0.36.1**, proof server **9.0.2**, Midnight.js **5.0.1**. Write the final pins in `docs/DECISIONS.md` and the root `package.json` in Phase 0.
