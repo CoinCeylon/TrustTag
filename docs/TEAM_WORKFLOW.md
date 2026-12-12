@@ -161,13 +161,13 @@ An interface is anything in `docs/INTERFACES.md` or `packages/shared`. No AI and
 
 ## 7. Git and pull requests
 
-- `main` is protected: no direct pushes; CI (lint, typecheck, test) must pass; one approval from the folder's code owner.
+- No direct pushes to `main`: every change goes through a pull request, and CI (lint, typecheck, test) must pass once it exists.
+- **Self-merge is allowed (team decision, 2026-12-12).** No approval is needed. Merge your own PR as soon as it has no conflicts and CI is green. Afterwards, post the link in `#prs` so others know.
 - Branch names: `p<N>/<short-task>` (e.g. `p4/courier-route`).
 - Commits: `feat(p4): …`, `fix(p2): …`, `test(p1): …`, `docs(p5): …`.
 - **Small PRs, at least one merged per person per working day.** Large PRs block everyone.
 - Fill in the PR template, including **"Interfaces touched: none"** (or the approved change request).
-- **Review buddies** (second reviewer, so everyone learns another part): P1 reviews P2, P2 reviews P3, P3 reviews P4, P4 reviews P5, P5 reviews P1.
-- Review requests answered within 3 working hours.
+- **Review buddies** (optional; review after merging if you have time, so everyone learns another part): P1 reviews P2, P2 reviews P3, P3 reviews P4, P4 reviews P5, P5 reviews P1.
 - Squash-merge. Delete the branch after merging.
 
 ---

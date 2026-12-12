@@ -71,9 +71,10 @@ Adding a new dependency: only inside the user's own package, only if necessary, 
 
 ## 8. Git
 
-- Never commit or push to `main`. Work on the branch the user gives you, named `p<N>/<short-task>`, e.g. `p2/prove-review`.
+- Don't commit directly to `main`. Work on a branch named `p<N>/<short-task>`, e.g. `p2/prove-review`, and open a pull request.
+- **Self-merge is allowed.** No approval is needed. If the user asks, squash-merge the PR yourself once it has no conflicts and CI passes (if CI exists), then delete the branch. Reviews are welcome but optional.
 - Commit messages: Conventional Commits with the role as scope, e.g. `feat(p2): add proveAndSubmitReview`, `fix(p4): reject duplicate deliveries`.
-- Small commits. One pull request per task, filling in `.github/pull_request_template.md`.
+- Small commits. One pull request per task, filling in `.github/pull_request_template.md` if it exists.
 
 ## 9. When unsure
 
