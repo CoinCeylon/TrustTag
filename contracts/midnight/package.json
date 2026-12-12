@@ -1,0 +1,21 @@
+{
+  "name": "@trusttag/midnight-contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "compact compile +0.37.0 src/verified-buyers.compact managed",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "deploy": "tsx scripts/deploy.ts"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.22.0"
+  },
+  "devDependencies": {
+    "@trusttag/shared": "workspace:*",
+    "tsx": "^4.23.15",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}
