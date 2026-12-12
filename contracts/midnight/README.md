@@ -47,6 +47,30 @@ After deploying, put the address in your `.env` as `MIDNIGHT_CONTRACT_ADDRESS` a
 
 Use the versions in the official Midnight support matrix. At the time of writing (ledger 9): Compact toolchain **0.36.1**, proof server **9.0.2**, Midnight.js **5.0.1**. Write the final pins in `docs/DECISIONS.md` and the root `package.json` in Phase 0.
 
+**Proposed pins (P1, checked 2026-12-12 against the [support matrix](https://docs.midnight.network/relnotes/support-matrix)).** The numbers above are out of date. Waiting for team approval, because `CLAUDE.md` §4 still lists the old ones:
+
+| Component | Version |
+| --- | --- |
+| `compact` CLI (devtools) | 0.5.3 |
+| Compact toolchain (`compact compile`) | **0.37.0** (language 0.29) |
+| Proof server image | `midnightntwrk/proof-server:9.0.2` |
+| Midnight.js (`@midnightntwrk/midnight-js-*`) | **6.0.0** |
+| Wallet SDK (`@midnightntwrk/wallet-sdk`) | 2.0.1 |
+| Indexer | 4.4.101 |
+
+Install: `curl --proto '=https' --tlsv1.2 -LsSf https://github.com/midnightntwrk/compact/releases/latest/download/compact-installer.sh | sh`, then `compact update 0.37.0`. Check with `compact compile --version`.
+
+## Network status (checked 2026-12-12; read before connecting to Preprod)
+
+- **Midnight Preprod is only reachable through Blockfrost.** Midnight shut down its own Preprod indexer (9 Oct 2026) and node RPC (18 Nov 2026). Every request needs a Blockfrost **Midnight Preprod** project ID (it starts with `nightpreprod`); this is a different project from the Cardano one.
+  - Node: `https://rpc.midnight-preprod.blockfrost.io?project_id=<id>` (WebSocket: `wss://…` with the same query)
+  - Indexer: `https://midnight-preprod.blockfrost.io/api/v0?project_id=<id>` (WebSocket: `wss://midnight-preprod.blockfrost.io/api/v0/ws?project_id=<id>`)
+  - There is no env var for this ID in `docs/INTERFACES.md` §9 yet. **Interface change request pending** (P1 → P5).
+- **Blockfrost is shutting down.** Its dashboard says Cardano keys stop working on Preview **15 Dec 2026**, Preprod **30 Dec 2026** and Mainnet 31 Jan 2027. The notice does not mention Midnight. Our demo is on **17 Dec**, so Cardano Preprod still works for it, but **don't use Cardano Preview**. Recommended Cardano replacement: Demeter (demeter.run), which Mesh supports through `BlockfrostProvider`. That's for P3 to decide.
+- **Fallback if Blockfrost's Midnight service disappears:** Midnight **Preview**, which Midnight still hosts itself and which needs no token (`https://rpc.preview.midnight.network`, `https://indexer.preview.midnight.network/api/v4/graphql`, faucet `https://faucet.preview.midnight.network/`). Switching would be a team decision.
+- Preprod faucet: https://midnight-tmnight-preprod.nethermind.dev/ (paste the unshielded `mn_addr_preprod1…` address). Explorer: https://preprod.midnightexplorer.com/.
+- **Known issue:** the Midnight.js wallet opens several node WebSockets at once. On 2026-12-12 Blockfrost closed them with code 1006 during start-up, while single requests worked fine. Under investigation.
+
 ## Tasks (one AI session each, in order)
 
 | # | Phase | Task | Done when |
