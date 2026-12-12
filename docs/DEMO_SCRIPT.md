@@ -1,0 +1,23 @@
+# Demo script (3 minutes)
+
+This is what we build towards. P4 runs it at every sync; P5 turns it into an automated end-to-end test.
+
+Demo data: seller **Nimmi's Batiks** (`nimmis-batiks`), item "Batik saree", LKR 6,500, courier `mock-courier-1`.
+
+| # | Presenter | Screen | Action | What the audience sees |
+| --- | --- | --- | --- | --- |
+| 0 | Shared | Slide | The problem: screenshot reviews prove nothing; 52% of Sri Lankan online shoppers prefer cash on delivery | — |
+| 1 | P4 | Seller dashboard | Create an order | Order appears as "created" |
+| 2 | P4 | Rider page | Mark parcel delivered | "Delivered", SMS appears in the demo SMS inbox |
+| 3 | P3 | Cardano explorer | Open the delivery receipt link | Courier-signed receipt on Cardano Preprod |
+| 4 | P2 | Buyer review page (on a phone) | Open the SMS link, give 5 stars, write a review, submit | "Proving you're a real buyer…" then "Review posted" |
+| 5 | P2 | Same phone | Open the same link again, try to submit | "This review pass has already been used" |
+| 6 | P1 | Trust page | Point at the review: "Verified Purchase", no name | Explains: Midnight proves a real buyer, reveals nothing about who |
+| 7 | P3 | Trust page → explorer | Click "Cardano archive" on the review | Review stored at an address nobody can spend from |
+| 8 | P1 | Seller dashboard | Seller looks for a delete button | There isn't one, and even we can't remove it |
+| 9 | P5 | Sample shop website + WhatsApp | Widget shows the same reviews; paste the trust link into WhatsApp | Live link preview: "4.8 · 312 verified deliveries" |
+| 10 | Shared | Slide | Business model, the ask | — |
+
+**Fallback (if `ENABLE_CARDANO=false`):** skip steps 3 and 7; in step 6 also show the Midnight transaction ID.
+
+**Always have:** the backup video (recorded at Sync 5), test tokens topped up, proof server already running, demo phone charged.

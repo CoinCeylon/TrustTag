@@ -1,0 +1,49 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+.next/
+out/
+next-env.d.ts
+
+# Tests and coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Secrets: never commit these (CLAUDE.md §6)
+.env
+.env.*
+!.env.example
+*.skey
+*.vkey
+wallet*.json
+*.mnemonic
+
+# SQLite databases (Prisma)
+*.db
+*.db-journal
+
+# Cardano (Aiken) build output; plutus.json stays tracked
+contracts/cardano/build/
+
+# Claude Code local settings
+.claude/settings.local.json

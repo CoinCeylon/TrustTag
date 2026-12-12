@@ -1,0 +1,76 @@
+# apps/server · TrustTag API
+
+**Owner: P4 · Server and Integration Lead.** Review buddy: P3. Code owner reviews: P4 + P5.
+
+The engine room: a REST API that stores orders and reviews, runs the mock courier and mock SMS, and **relays** events to Midnight and Cardano in the right order.
+
+## Public interface
+
+Every route, body and error is in `docs/INTERFACES.md` §6 and §7. Bodies are validated with zod schemas from `@trusttag/shared`. Do not add routes that aren't listed there.
+
+## Stack
+
+Express 4 · TypeScript · Prisma + SQLite (`DATABASE_URL=file:./dev.db`) · Vitest + Supertest · pino logger.
+
+## Folder layout
+
+```
+apps/server/
+├── README.md
+├── package.json                # name @trusttag/server
+├── prisma/schema.prisma        # Seller, Order, Delivery, Review (no secret column, ever)
+├── src/
+│   ├── index.ts                # start server on SERVER_PORT
+│   ├── app.ts                  # express app, routes, error handler (for tests)
+│   ├── env.ts                  # reads + validates env with zod
+│   ├── logger.ts               # pino; redacts phone, address, secret
+│   ├── chains.ts               # createMidnightClient + createCardanoClient, once
+│   ├── routes/
+│   │   ├── health.ts
+│   │   ├── sellers.ts          # sellers, trust summary, reviews list, reply, badge.svg
+│   │   ├── orders.ts
+│   │   ├── courier.ts          # mock courier parcels + deliveries
+│   │   ├── reviews.ts          # POST /reviews
+│   │   ├── midnight.ts         # POST /midnight/submit-review (forwards to midnight-client)
+│   │   └── dev-sms.ts          # GET /dev/sms (MOCK_SMS only)
+│   ├── services/
+│   │   ├── relay.ts            # the ordered steps of INTERFACES §6
+│   │   ├── trust-summary.ts    # builds TrustSummary from DB + Midnight + Cardano
+│   │   ├── fraud.ts            # REPEATED_ADDRESS, REPEATED_PHONE, BURST_OF_ORDERS
+│   │   ├── sms.ts              # mock inbox (in memory)
+│   │   └── badge-svg.ts
+│   └── seed.ts                 # demo seller + a few orders
+└── test/
+    ├── routes.test.ts          # every route, on mocks
+    └── relay.test.ts           # delivery → review → badge, on mocks
+```
+
+## Commands
+
+```bash
+pnpm --filter @trusttag/server dev        # http://localhost:4000/api
+pnpm --filter @trusttag/server test
+pnpm --filter @trusttag/server db:push    # prisma db push
+pnpm --filter @trusttag/server seed       # demo data
+```
+
+## Important behaviour
+
+- **The review pass secret never touches the database or the logger.** It lives in a local variable in `relay.ts` for the delivery route, and in the mock SMS inbox (memory) when `MOCK_SMS=true`.
+- **Fraud flags (simple rules):** same delivery address on 3+ orders for one seller → `REPEATED_ADDRESS`; same buyer phone on 3+ orders → `REPEATED_PHONE`; 10+ orders in one hour → `BURST_OF_ORDERS`. Compare normalised values; store only hashed copies for this.
+- **Chain calls can be slow** (Midnight proofs, Cardano confirmation). Use a 120-second timeout, return `CHAIN_UNAVAILABLE` (503) on failure, and never leave an order half-updated: update the DB only after the chain step it depends on succeeds.
+- **Trust numbers:** `reviewCount` and `ratingAverage` come from Midnight (`getSellerState`); `verifiedDeliveryCount` from Midnight's `deliveryCount`. Cardano data adds `badge` and archive links.
+
+## Tasks (one AI session each, in order)
+
+| # | Phase | Task | Done when |
+| --- | --- | --- | --- |
+| 1 | 0 | **Scaffold the whole repo** from all READMEs: workspace, tsconfig, lint, empty packages with correct names/exports, CI workflow | Everyone runs `pnpm dev` |
+| 2 | 1 | `env.ts`, `logger.ts` (with redaction), `app.ts`, `/health` | |
+| 3 | 1 | Prisma schema + sellers + orders routes, with tests | |
+| 4 | 1 | Courier routes + relay (delivery part) + mock SMS + `/dev/sms` | Demo steps 1–2 work on mocks |
+| 5 | 1 | `/midnight/submit-review` + `POST /reviews` + reviews list + reply | Demo steps 4–5 work on mocks |
+| 6 | 1 | Trust summary + badge SVG + seed data | Sync 2 passes |
+| 7 | 2 | Switch to real Midnight; timeouts; error handling | Sync 3 passes |
+| 8 | 3 | Switch to real Cardano; fraud flags | Sync 4 passes |
+| 9 | 4 | Run the demo after each merge; fix integration bugs; prepare demo `.env` | |
