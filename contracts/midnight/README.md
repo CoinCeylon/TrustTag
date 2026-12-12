@@ -36,10 +36,16 @@ contracts/midnight/
 ## Commands
 
 ```bash
-pnpm --filter @trusttag/midnight-contract compile   # compact compile src/verified-buyers.compact managed
+pnpm --filter @trusttag/midnight-contract compile      # compact compile +0.37.0 src/verified-buyers.compact managed
 pnpm --filter @trusttag/midnight-contract test
-pnpm --filter @trusttag/midnight-contract deploy    # needs MIDNIGHT_OPERATOR_SEED, proof server running
+pnpm --filter @trusttag/midnight-contract typecheck    # build @trusttag/shared first: pnpm --filter @trusttag/shared build
+pnpm --filter @trusttag/midnight-contract run deploy   # needs MIDNIGHT_OPERATOR_SEED, proof server running
 ```
+
+- **`run deploy`, not `deploy`:** `pnpm deploy` is a built-in pnpm command, so without `run` your script never runs.
+- `compile` needs the `compact` CLI on your `PATH` (`~/.local/bin`). The `+0.37.0` makes everyone compile with the same toolchain, even if a newer one is installed.
+- `deploy` runs through `tsx`, because some system Node builds (e.g. Debian's) can't run `.ts` files directly.
+- After any change to the contract, run `compile` and commit `managed/` too.
 
 After deploying, put the address in your `.env` as `MIDNIGHT_CONTRACT_ADDRESS` and `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`, and post it in `#interfaces` for everyone.
 

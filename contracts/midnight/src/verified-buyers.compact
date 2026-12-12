@@ -1,0 +1,7 @@
+// VerifiedBuyers: TrustTag's Midnight contract.
+// Spec: docs/INTERFACES.md §8. Built step by step in tasks 3–6 of contracts/midnight/README.md.
+// Placeholder for now: it compiles, so the toolchain pin (Compact 0.37.0) can be checked.
+
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
