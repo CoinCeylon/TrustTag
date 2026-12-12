@@ -23,6 +23,12 @@ export ledger deliveryCount: Map<Bytes<32>, Counter>;
 export ledger reviewCount: Map<Bytes<32>, Counter>;
 export ledger ratingSum: Map<Bytes<32>, Counter>;
 
+// Every delivery commitment, commitment = hash(secret, sellerKey).
+// A Merkle tree lets a buyer later prove "my commitment is in here" without saying which one.
+// "Historic" means proofs made against an older root stay valid after new deliveries are added.
+// Depth 16 = room for 65,536 deliveries.
+export ledger commitments: HistoricMerkleTree<16, Bytes<32>>;
+
 // ---------- Private input (stays on the caller's machine) ----------
 
 // The operator's secret key. Only the TrustTag server has it.
@@ -60,4 +66,14 @@ export circuit registerSeller(sellerKey: Bytes<32>): [] {
     reviewCount.insertDefault(key);
     ratingSum.insertDefault(key);
   }
+}
+
+// Operator-only. Records one delivery: adds the buyer's commitment to the tree
+// and adds 1 to the seller's delivery count. The seller must be registered.
+export circuit addCommitment(sellerKey: Bytes<32>, commitment: Bytes<32>): [] {
+  assertOperator();
+  const key = disclose(sellerKey);
+  assert(sellers.member(key), "Seller is not registered");
+  commitments.insert(disclose(commitment));
+  deliveryCount.lookup(key).increment(1);
 }

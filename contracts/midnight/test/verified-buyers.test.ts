@@ -58,3 +58,65 @@ describe("registerSeller", () => {
     expect(sim.ledger().sellers.size()).toBe(2n);
   });
 });
+
+describe("addCommitment", () => {
+  const COMMITMENT_A = filledKey(0xa1);
+  const COMMITMENT_B = filledKey(0xb2);
+
+  async function deployWithNimmi(): Promise<VerifiedBuyersSimulator> {
+    const sim = await VerifiedBuyersSimulator.deploy(OPERATOR_KEY);
+    await sim.registerSeller(OPERATOR_KEY, NIMMI);
+    return sim;
+  }
+
+  it("adds the commitment to the tree and counts the delivery", async () => {
+    const sim = await deployWithNimmi();
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_A);
+
+    const state = sim.ledger();
+    expect(state.deliveryCount.lookup(NIMMI).read()).toBe(1n);
+    expect(state.commitments.firstFree()).toBe(1n);
+    expect(state.commitments.findPathForLeaf(COMMITMENT_A)).toBeDefined();
+  });
+
+  it("counts every delivery", async () => {
+    const sim = await deployWithNimmi();
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_A);
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_B);
+    expect(sim.ledger().deliveryCount.lookup(NIMMI).read()).toBe(2n);
+    expect(sim.ledger().commitments.firstFree()).toBe(2n);
+  });
+
+  it("only counts deliveries for the right seller", async () => {
+    const sim = await deployWithNimmi();
+    await sim.registerSeller(OPERATOR_KEY, OTHER_SELLER);
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_A);
+    expect(sim.ledger().deliveryCount.lookup(NIMMI).read()).toBe(1n);
+    expect(sim.ledger().deliveryCount.lookup(OTHER_SELLER).read()).toBe(0n);
+  });
+
+  it("rejects a caller who is not the operator", async () => {
+    const sim = await deployWithNimmi();
+    await expect(
+      sim.addCommitment(STRANGER_KEY, NIMMI, COMMITMENT_A),
+    ).rejects.toThrow("Only the operator can do this");
+    expect(sim.ledger().deliveryCount.lookup(NIMMI).read()).toBe(0n);
+    expect(sim.ledger().commitments.firstFree()).toBe(0n);
+  });
+
+  it("rejects a seller who is not registered", async () => {
+    const sim = await deployWithNimmi();
+    await expect(
+      sim.addCommitment(OPERATOR_KEY, OTHER_SELLER, COMMITMENT_A),
+    ).rejects.toThrow("Seller is not registered");
+    expect(sim.ledger().commitments.firstFree()).toBe(0n);
+  });
+
+  it("keeps old tree roots valid after new deliveries", async () => {
+    const sim = await deployWithNimmi();
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_A);
+    const oldRoot = sim.ledger().commitments.root();
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, COMMITMENT_B);
+    expect(sim.ledger().commitments.checkRoot(oldRoot)).toBe(true);
+  });
+});
