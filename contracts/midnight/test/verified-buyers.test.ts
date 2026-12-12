@@ -171,3 +171,119 @@ describe("computeCommitment and computeNullifier", () => {
     expect(nullifier).not.toEqual(computeCommitment(SECRET, NIMMI));
   });
 });
+
+describe("submitReview", () => {
+  const { computeCommitment, computeNullifier } = pureCircuits;
+  const BUYER_SECRET = filledKey(0x51);
+  const OTHER_BUYER_SECRET = filledKey(0x52);
+  const REVIEW_HASH = filledKey(0x77);
+
+  /** Nimmi and another seller registered; one delivery from Nimmi to BUYER_SECRET's holder. */
+  async function deployWithDelivery(): Promise<VerifiedBuyersSimulator> {
+    const sim = await VerifiedBuyersSimulator.deploy(OPERATOR_KEY);
+    await sim.registerSeller(OPERATOR_KEY, NIMMI);
+    await sim.registerSeller(OPERATOR_KEY, OTHER_SELLER);
+    await sim.addCommitment(
+      OPERATOR_KEY,
+      NIMMI,
+      computeCommitment(BUYER_SECRET, NIMMI),
+    );
+    return sim;
+  }
+
+  it("accepts a valid pass and records the review publicly", async () => {
+    const sim = await deployWithDelivery();
+    await sim.submitReview(BUYER_SECRET, NIMMI, 5, REVIEW_HASH);
+
+    const state = sim.ledger();
+    const nullifier = computeNullifier(BUYER_SECRET);
+    expect(state.nullifiers.member(nullifier)).toBe(true);
+    expect(state.reviewCount.lookup(NIMMI).read()).toBe(1n);
+    expect(state.ratingSum.lookup(NIMMI).read()).toBe(5n);
+    expect(state.reviews.lookup(nullifier)).toEqual({
+      sellerKey: NIMMI,
+      reviewHash: REVIEW_HASH,
+      rating: 5n,
+    });
+  });
+
+  it("rejects a pass used for the wrong seller", async () => {
+    const sim = await deployWithDelivery();
+    await expect(
+      sim.submitReview(BUYER_SECRET, OTHER_SELLER, 5, REVIEW_HASH),
+    ).rejects.toThrow("Invalid review pass");
+    expect(sim.ledger().reviewCount.lookup(OTHER_SELLER).read()).toBe(0n);
+  });
+
+  it("rejects a reused pass", async () => {
+    const sim = await deployWithDelivery();
+    await sim.submitReview(BUYER_SECRET, NIMMI, 5, REVIEW_HASH);
+    await expect(
+      sim.submitReview(BUYER_SECRET, NIMMI, 1, filledKey(0x78)),
+    ).rejects.toThrow("Review pass already used");
+    expect(sim.ledger().reviewCount.lookup(NIMMI).read()).toBe(1n);
+    expect(sim.ledger().ratingSum.lookup(NIMMI).read()).toBe(5n);
+  });
+
+  it.each([0, 6])("rejects rating %i", async (rating) => {
+    const sim = await deployWithDelivery();
+    await expect(
+      sim.submitReview(BUYER_SECRET, NIMMI, rating, REVIEW_HASH),
+    ).rejects.toThrow("Rating must be between 1 and 5");
+    expect(sim.ledger().reviewCount.lookup(NIMMI).read()).toBe(0n);
+  });
+
+  it("rejects a pass that was never delivered", async () => {
+    const sim = await deployWithDelivery();
+    await expect(
+      sim.submitReview(OTHER_BUYER_SECRET, NIMMI, 4, REVIEW_HASH),
+    ).rejects.toThrow("Invalid review pass");
+  });
+
+  it("rejects a review for an unregistered seller", async () => {
+    const sim = await deployWithDelivery();
+    await expect(
+      sim.submitReview(BUYER_SECRET, filledKey(0xee), 4, REVIEW_HASH),
+    ).rejects.toThrow("Seller is not registered");
+  });
+
+  it("accepts every rating from 1 to 5 and sums them", async () => {
+    const sim = await VerifiedBuyersSimulator.deploy(OPERATOR_KEY);
+    await sim.registerSeller(OPERATOR_KEY, NIMMI);
+    const secrets = [1, 2, 3, 4, 5].map((n) => filledKey(0x60 + n));
+    for (const secret of secrets) {
+      await sim.addCommitment(
+        OPERATOR_KEY,
+        NIMMI,
+        computeCommitment(secret, NIMMI),
+      );
+    }
+    for (const [i, secret] of secrets.entries()) {
+      await sim.submitReview(secret, NIMMI, i + 1, REVIEW_HASH);
+    }
+    expect(sim.ledger().reviewCount.lookup(NIMMI).read()).toBe(5n);
+    expect(sim.ledger().ratingSum.lookup(NIMMI).read()).toBe(15n);
+  });
+
+  it("still accepts a pass after more deliveries were added", async () => {
+    const sim = await deployWithDelivery();
+    for (const n of [1, 2, 3]) {
+      await sim.addCommitment(
+        OPERATOR_KEY,
+        NIMMI,
+        computeCommitment(filledKey(0x90 + n), NIMMI),
+      );
+    }
+    await sim.submitReview(BUYER_SECRET, NIMMI, 4, REVIEW_HASH);
+    expect(sim.ledger().reviewCount.lookup(NIMMI).read()).toBe(1n);
+  });
+
+  it("does not reveal which delivery a review came from", async () => {
+    const sim = await deployWithDelivery();
+    await sim.submitReview(BUYER_SECRET, NIMMI, 5, REVIEW_HASH);
+    const record = sim.ledger().reviews.lookup(computeNullifier(BUYER_SECRET));
+    const commitment = computeCommitment(BUYER_SECRET, NIMMI);
+    expect(Object.values(record)).not.toContainEqual(commitment);
+    expect(Object.values(record)).not.toContainEqual(BUYER_SECRET);
+  });
+});

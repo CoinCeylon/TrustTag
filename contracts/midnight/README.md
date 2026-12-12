@@ -72,6 +72,27 @@ The zk config (keys + zkir) lives at `@trusttag/midnight-contract/managed/…`. 
 
 What's inside: `computeCommitment = persistentHash([pad(32, "trusttag:commitment"), secret, sellerKey])`, `computeNullifier = persistentHash([pad(32, "trusttag:nullifier"), secret])`. Don't re-implement them; call `pureCircuits`.
 
+### Witnesses P2's client must supply
+
+`new Contract(witnesses)` needs all three. A working reference is `witnesses` in `test/simulator.ts`.
+
+| Witness | Returns | Used by |
+| --- | --- | --- |
+| `operatorSecretKey()` | 32-byte operator key (from `MIDNIGHT_OPERATOR_SEED`-derived private state) | `registerSeller`, `addCommitment` |
+| `reviewSecret()` | the buyer's 32-byte review pass secret | `submitReview` |
+| `commitmentPath(commitment)` | `ledger.commitments.findPathForLeaf(commitment)`; if not found, `pathForLeaf(0n, commitment)` so the contract rejects it | `submitReview` |
+
+### Circuit errors, mapped to `SubmitReviewResult` (INTERFACES §4b)
+
+| Contract error message | Return |
+| --- | --- |
+| `Invalid review pass` | `{ status: 'invalid_pass' }` |
+| `Review pass already used` | `{ status: 'already_used' }` |
+| `Rating must be between 1 and 5`, `Seller is not registered` | `{ status: 'error', message }` |
+| `Only the operator can do this` | thrown by `registerSeller` / `addCommitment` when the key is wrong |
+
+`submitReview(sellerKey, rating, reviewHash)` takes `rating` as a `bigint` (`BigInt(rating)`). After a review, the public record is `ledger.reviews.lookup(nullifier)` = `{ sellerKey, reviewHash, rating }`, which is what `isReviewRecorded` should check.
+
 ## Versions (P1 pins these for the whole team)
 
 Use the versions in the official Midnight support matrix. At the time of writing (ledger 9): Compact toolchain **0.36.1**, proof server **9.0.2**, Midnight.js **5.0.1**. Write the final pins in `docs/DECISIONS.md` and the root `package.json` in Phase 0.
