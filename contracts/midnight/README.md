@@ -73,7 +73,7 @@ Tested on 2026-12-12 against a local Midnight devnet: deploy succeeded, then `re
 | Network | Contract address | Deploy tx | Date |
 | --- | --- | --- | --- |
 | **Midnight Preview** | `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd` | `00c349373546afc7ead4803246ba6acb34ee4dedb629af74ee23304f7af3c13d8e` | 2026-12-12 |
-| Midnight Preprod | in progress (Blockfrost wallet sync) | | |
+| Midnight Preprod | not deployed: paused 2026-12-13, Blockfrost throttles the wallet SDK (see #11) | | |
 
 The Preview deployment is confirmed by the public indexer (`contractAction` → `ContractDeploy`). To use it, set these in your `.env` (Preview needs no token):
 
