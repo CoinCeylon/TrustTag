@@ -67,7 +67,7 @@ export async function startOperatorWallet(
   logger.info(`Operator address: ${keystore.getBech32Address()}`);
   await provider.start(false);
   logger.info(
-    "Syncing wallet (the first Preprod sync can take a long time)...",
+    "Syncing wallet (the first sync on a network can take a long time)...",
   );
   await syncWallet(provider.wallet, 1_000, SYNC_TIMEOUT_MS);
   // Registers tNIGHT for DUST generation if needed, then waits for funds.
