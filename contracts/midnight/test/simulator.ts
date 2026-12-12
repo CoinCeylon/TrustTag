@@ -1,7 +1,12 @@
 // Runs the compiled VerifiedBuyers contract in memory, with no network and no proofs.
 // Each call starts from the ledger state the previous call left behind, like the real chain.
 import * as RT from "@midnight-ntwrk/compact-runtime";
-import { Contract, ledger, type Ledger } from "../managed/contract/index.js";
+import {
+  Contract,
+  ledger,
+  type Ledger,
+  type Witnesses,
+} from "../managed/contract/index.js";
 import {
   ZERO_KEY,
   witnesses,
@@ -14,12 +19,17 @@ type ImpureCircuitId = "registerSeller" | "addCommitment" | "submitReview";
 
 /** In-memory copy of one deployed VerifiedBuyers contract. */
 export class VerifiedBuyersSimulator {
-  private readonly contract = new Contract(witnesses);
+  private contract = new Contract(witnesses);
   private readonly address = RT.sampleContractAddress();
   private state: RT.ChargedState;
 
   private constructor(state: RT.ChargedState) {
     this.state = state;
+  }
+
+  /** Swaps in different witness code, e.g. to act as a cheating buyer. */
+  useWitnesses(custom: Witnesses<CallerPrivateState>): void {
+    this.contract = new Contract(custom);
   }
 
   /** Deploys the contract; the given key becomes the operator key. */

@@ -112,6 +112,26 @@ What's inside: `computeCommitment = persistentHash([pad(32, "trusttag:commitment
 
 `submitReview(sellerKey, rating, reviewHash)` takes `rating` as a `bigint` (`BigInt(rating)`). After a review, the public record is `ledger.reviews.lookup(nullifier)` = `{ sellerKey, reviewHash, rating }`, which is what `isReviewRecorded` should check.
 
+## Size and speed (measured 2026-12-12)
+
+| Circuit | ZK instructions | Proving key | Full tx, local devnet |
+| --- | --- | --- | --- |
+| deploy | — | — | 17.5 s |
+| `registerSeller` | 44 | 11 MB | 24 s |
+| `addCommitment` | 48 | 11 MB | 24 s |
+| `submitReview` | 164 | 22 MB | 24 s |
+| `computeCommitment`, `computeNullifier` | pure (no proof) | — | instant |
+
+- Measured with real proofs from proof server 9.0.2, on a local devnet (22-core machine). Every call took 24 s, so block confirmation is most of the wait, not proving. Expect Preprod to be slower.
+- **A reused pass is rejected in 0.1 s**, before any proof is made: the contract's checks run locally first. Good for the "try to review twice" moment in the demo.
+- The commitments tree has depth 16 (65,536 deliveries). Deeper trees make `submitReview` bigger.
+
+## Known limits (say these honestly if judges ask)
+
+- **One secret = one review, across all sellers.** The nullifier doesn't include the seller. That's fine because the server makes a fresh secret for every delivery.
+- **A duplicate commitment counts as two deliveries** but still allows only one review. The operator (our server) must not record the same delivery twice.
+- **The operator is trusted** to add commitments only for real deliveries. The courier-signed Cardano receipt (P3) is the public check on that.
+
 ## Versions (P1 pins these for the whole team)
 
 Use the versions in the official Midnight support matrix. At the time of writing (ledger 9): Compact toolchain **0.36.1**, proof server **9.0.2**, Midnight.js **5.0.1**. Write the final pins in `docs/DECISIONS.md` and the root `package.json` in Phase 0.
