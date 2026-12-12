@@ -25,7 +25,7 @@ contracts/midnight/
 ├── README.md
 ├── src/
 │   └── verified-buyers.compact     # the contract
-├── managed/                         # compiler output (generated; committed so P2 can use it)
+├── managed/                         # compiler output (committed, except keys/: run `compile` to get them)
 ├── test/
 │   └── verified-buyers.test.ts      # Vitest tests using the compiled contract simulator
 ├── scripts/
@@ -45,7 +45,7 @@ pnpm --filter @trusttag/midnight-contract run deploy   # needs MIDNIGHT_OPERATOR
 - **`run deploy`, not `deploy`:** `pnpm deploy` is a built-in pnpm command, so without `run` your script never runs.
 - `compile` needs the `compact` CLI on your `PATH` (`~/.local/bin`). The `+0.37.0` makes everyone compile with the same toolchain, even if a newer one is installed.
 - `deploy` runs through `tsx`, because some system Node builds (e.g. Debian's) can't run `.ts` files directly.
-- After any change to the contract, run `compile` and commit `managed/` too.
+- After any change to the contract, run `compile` and commit `managed/` too. `managed/keys/` (proving keys, ~11 MB per circuit) is gitignored, so anyone who needs the keys (P2, the deploy script) runs `compile` once after pulling.
 
 After deploying, put the address in your `.env` as `MIDNIGHT_CONTRACT_ADDRESS` and `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`, and post it in `#interfaces` for everyone.
 
@@ -96,5 +96,5 @@ Tip for your AI: Midnight's example "private voting" / "bulletin board" contract
 ## Rules
 
 - Do not change circuit names or argument order without an interface change (§6 in `TEAM_WORKFLOW.md`).
-- Recompile and commit `managed/` whenever the contract changes, and tell P2.
+- Recompile and commit `managed/` (minus the ignored `keys/`) whenever the contract changes, and tell P2.
 - Never commit the operator seed.

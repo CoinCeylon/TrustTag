@@ -1,7 +1,63 @@
 // VerifiedBuyers: TrustTag's Midnight contract.
 // Spec: docs/INTERFACES.md §8. Built step by step in tasks 3–6 of contracts/midnight/README.md.
-// Placeholder for now: it compiles, so the toolchain pin (Compact 0.37.0) can be checked.
+//
+// Who can do what:
+//   - The TrustTag operator (whoever holds the operator secret key) registers sellers
+//     and, later, adds delivery commitments.
+//   - Anyone holding a review pass can post one review (task 6).
 
 pragma language_version 0.29;
 
 import CompactStandardLibrary;
+
+// ---------- Public ledger (anyone can read this) ----------
+
+// Hash of the operator's secret key. Set once when the contract is deployed, never changed.
+export sealed ledger operatorKeyHash: Bytes<32>;
+
+// Every registered seller, identified by sellerKey = sha256(sellerSlug).
+export ledger sellers: Set<Bytes<32>>;
+
+// Public counters per seller.
+export ledger deliveryCount: Map<Bytes<32>, Counter>;
+export ledger reviewCount: Map<Bytes<32>, Counter>;
+export ledger ratingSum: Map<Bytes<32>, Counter>;
+
+// ---------- Private input (stays on the caller's machine) ----------
+
+// The operator's secret key. Only the TrustTag server has it.
+witness operatorSecretKey(): Bytes<32>;
+
+// ---------- Setup ----------
+
+// The deployer becomes the operator: we store only the hash of their secret key.
+constructor() {
+  operatorKeyHash = disclose(operatorHash(operatorSecretKey()));
+}
+
+// ---------- Helpers ----------
+
+// Hash of an operator secret key, with a domain tag so it can't collide with other hashes.
+circuit operatorHash(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "trusttag:operator"), sk]);
+}
+
+// Stops the transaction unless the caller holds the operator secret key.
+circuit assertOperator(): [] {
+  assert(disclose(operatorHash(operatorSecretKey()) == operatorKeyHash), "Only the operator can do this");
+}
+
+// ---------- Circuits ----------
+
+// Operator-only. Registers a seller and creates their counters at zero.
+// Idempotent: registering the same seller twice changes nothing.
+export circuit registerSeller(sellerKey: Bytes<32>): [] {
+  assertOperator();
+  const key = disclose(sellerKey);
+  if (!sellers.member(key)) {
+    sellers.insert(key);
+    deliveryCount.insertDefault(key);
+    reviewCount.insertDefault(key);
+    ratingSum.insertDefault(key);
+  }
+}
