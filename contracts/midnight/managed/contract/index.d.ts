@@ -7,11 +7,17 @@ export type Witnesses<PS> = {
 export type ImpureCircuits<PS> = {
   registerSeller(context: __compactRuntime.CircuitContext<PS>,
                  sellerKey_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
+  addCommitment(context: __compactRuntime.CircuitContext<PS>,
+                sellerKey_0: Uint8Array,
+                commitment_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
 }
 
 export type ProvableCircuits<PS> = {
   registerSeller(context: __compactRuntime.CircuitContext<PS>,
                  sellerKey_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
+  addCommitment(context: __compactRuntime.CircuitContext<PS>,
+                sellerKey_0: Uint8Array,
+                commitment_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
 }
 
 export type PureCircuits = {
@@ -20,6 +26,9 @@ export type PureCircuits = {
 export type Circuits<PS> = {
   registerSeller(context: __compactRuntime.CircuitContext<PS>,
                  sellerKey_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
+  addCommitment(context: __compactRuntime.CircuitContext<PS>,
+                sellerKey_0: Uint8Array,
+                commitment_0: Uint8Array): Promise<__compactRuntime.CircuitResults<PS, []>>;
 }
 
 export type Ledger = {
@@ -47,6 +56,15 @@ export type Ledger = {
     size(): bigint;
     member(key_0: Uint8Array): boolean;
     lookup(key_0: Uint8Array): { read(): bigint }
+  };
+  commitments: {
+    isFull(): boolean;
+    checkRoot(rt_0: { field: bigint }): boolean;
+    root(): __compactRuntime.MerkleTreeDigest;
+    firstFree(): bigint;
+    pathForLeaf(index_0: bigint, leaf_0: Uint8Array): __compactRuntime.MerkleTreePath<Uint8Array>;
+    findPathForLeaf(leaf_0: Uint8Array): __compactRuntime.MerkleTreePath<Uint8Array> | undefined;
+    history(): Iterator<__compactRuntime.MerkleTreeDigest>
   };
 }
 

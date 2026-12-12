@@ -61,6 +61,21 @@ export class VerifiedBuyersSimulator {
     this.state = result.context.callContext.currentQueryContext.state;
   }
 
+  /** Calls addCommitment as whoever holds `callerSecretKey`. */
+  async addCommitment(
+    callerSecretKey: Uint8Array,
+    sellerKey: Uint8Array,
+    commitment: Uint8Array,
+  ): Promise<void> {
+    const context = this.context("addCommitment", callerSecretKey);
+    const result = await this.contract.impureCircuits.addCommitment(
+      context,
+      sellerKey,
+      commitment,
+    );
+    this.state = result.context.callContext.currentQueryContext.state;
+  }
+
   private context(
     circuitId: string,
     callerSecretKey: Uint8Array,

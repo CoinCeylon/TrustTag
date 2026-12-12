@@ -22,6 +22,32 @@
         "types": [
         ]
       }
+    },
+    {
+      "name": "addCommitment",
+      "pure": false,
+      "proof": true,
+      "arguments": [
+        {
+          "name": "sellerKey",
+          "type": {
+            "type-name": "Bytes",
+            "length": 32
+          }
+        },
+        {
+          "name": "commitment",
+          "type": {
+            "type-name": "Bytes",
+            "length": 32
+          }
+        }
+      ],
+      "result-type": {
+        "type-name": "Tuple",
+        "types": [
+        ]
+      }
     }
   ],
   "witnesses": [
@@ -95,6 +121,17 @@
       },
       "value": {
         "type-name": "Counter"
+      }
+    },
+    {
+      "name": "commitments",
+      "index": 5,
+      "exported": true,
+      "storage": "HistoricMerkleTree",
+      "depth": 16,
+      "type": {
+        "type-name": "Bytes",
+        "length": 32
       }
     }
   ]

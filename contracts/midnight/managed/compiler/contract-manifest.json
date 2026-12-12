@@ -8,30 +8,40 @@
     "type": "directory",
     "contract-info.json": {
       "type": "file",
-      "size": 1837,
-      "hash": "c1ded486aff123b5e43416baaa411a17420ee1edc27494dd486e840293c0bcd1"
+      "size": 2546,
+      "hash": "461470f05a9bf5de4c8a53d6a7b1dc72e4f490ad22d3f6807d6b0f3c86fa0aae"
     }
   },
   "contract": {
     "type": "directory",
     "index.d.ts": {
       "type": "file",
-      "size": 2214,
-      "hash": "558aabba1c77e021198ae3c4264e90c4c7948e2902458649b699eb87f841d07f"
+      "size": 3224,
+      "hash": "2b946424820f35c64c449c8268ddba1944dab7c60e0c3660fbc5f61e6596d457"
     },
     "index.js": {
       "type": "file",
-      "size": 60201,
-      "hash": "ab48180b0aa72247cb6fb38f4a595628aba17d7713938f4e675adbdbc1a515a6"
+      "size": 84390,
+      "hash": "45e1e4dfa65345ffa5660f79f8401d0a8c3a201e05fa1a2b62595c34323047ba"
     },
     "index.js.map": {
       "type": "file",
-      "size": 1780,
-      "hash": "10d36d81516aec9852fbd035e9062724478039b2baca9f5c1367e1dd0fd200f1"
+      "size": 2385,
+      "hash": "db97e654b3d642a10454e22c8484d87fc95871972052453108cf792079f24d57"
     }
   },
   "zkir": {
     "type": "directory",
+    "addCommitment.bzkir": {
+      "type": "file",
+      "size": 1236,
+      "hash": "9f848d2a7aeaa333cf9bfe98c347eac1efcf035d92a01a46fd80528a467e423d"
+    },
+    "addCommitment.zkir": {
+      "type": "file",
+      "size": 4431,
+      "hash": "4451bc876f58cb23827d0ee280b2b233d8bc36484c8fd032c242b253aee3c2d7"
+    },
     "registerSeller.bzkir": {
       "type": "file",
       "size": 1223,
@@ -45,6 +55,16 @@
   },
   "keys": {
     "type": "directory",
+    "addCommitment.prover": {
+      "type": "file",
+      "size": 11277796,
+      "hash": "443a5b9f7832a89173f9c223b45524af007642d3f08e7af159f8a2c31f4089d0"
+    },
+    "addCommitment.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "0b2d17a682e2ba427e638d3f4d82549e39a3a09e98c1280c2ab00675da22da89"
+    },
     "registerSeller.prover": {
       "type": "file",
       "size": 11277783,
