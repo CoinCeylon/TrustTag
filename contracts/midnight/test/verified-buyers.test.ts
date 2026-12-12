@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pureCircuits } from "../managed/contract/index.js";
+import { witnesses } from "../src/witnesses.js";
 import {
   VerifiedBuyersSimulator,
   bytesToHex,
@@ -285,5 +286,110 @@ describe("submitReview", () => {
     const commitment = computeCommitment(BUYER_SECRET, NIMMI);
     expect(Object.values(record)).not.toContainEqual(commitment);
     expect(Object.values(record)).not.toContainEqual(BUYER_SECRET);
+  });
+});
+
+describe("edge cases", () => {
+  const { computeCommitment, computeNullifier } = pureCircuits;
+  const SECRET = filledKey(0xc1);
+  const OTHER_SECRET = filledKey(0xc2);
+  const REVIEW_HASH = filledKey(0x77);
+
+  async function deployWithBothSellers(): Promise<VerifiedBuyersSimulator> {
+    const sim = await VerifiedBuyersSimulator.deploy(OPERATOR_KEY);
+    await sim.registerSeller(OPERATOR_KEY, NIMMI);
+    await sim.registerSeller(OPERATOR_KEY, OTHER_SELLER);
+    return sim;
+  }
+
+  it("allows only one review even if a delivery is recorded twice", async () => {
+    const sim = await deployWithBothSellers();
+    const commitment = computeCommitment(SECRET, NIMMI);
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, commitment);
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, commitment);
+    await sim.submitReview(SECRET, NIMMI, 5, REVIEW_HASH);
+    await expect(
+      sim.submitReview(SECRET, NIMMI, 5, REVIEW_HASH),
+    ).rejects.toThrow("Review pass already used");
+    expect(sim.ledger().reviewCount.lookup(NIMMI).read()).toBe(1n);
+  });
+
+  it("keeps a seller's counters when they are registered again", async () => {
+    const sim = await deployWithBothSellers();
+    await sim.addCommitment(
+      OPERATOR_KEY,
+      NIMMI,
+      computeCommitment(SECRET, NIMMI),
+    );
+    await sim.submitReview(SECRET, NIMMI, 4, REVIEW_HASH);
+    await sim.registerSeller(OPERATOR_KEY, NIMMI);
+
+    const state = sim.ledger();
+    expect(state.deliveryCount.lookup(NIMMI).read()).toBe(1n);
+    expect(state.reviewCount.lookup(NIMMI).read()).toBe(1n);
+    expect(state.ratingSum.lookup(NIMMI).read()).toBe(4n);
+  });
+
+  it("lets one secret review only once, even across sellers", async () => {
+    // The server always makes a fresh secret per delivery, so this never happens
+    // in practice; the test documents that a nullifier is global, not per seller.
+    const sim = await deployWithBothSellers();
+    await sim.addCommitment(
+      OPERATOR_KEY,
+      NIMMI,
+      computeCommitment(SECRET, NIMMI),
+    );
+    await sim.addCommitment(
+      OPERATOR_KEY,
+      OTHER_SELLER,
+      computeCommitment(SECRET, OTHER_SELLER),
+    );
+    await sim.submitReview(SECRET, NIMMI, 5, REVIEW_HASH);
+    await expect(
+      sim.submitReview(SECRET, OTHER_SELLER, 5, REVIEW_HASH),
+    ).rejects.toThrow("Review pass already used");
+  });
+
+  it("rejects a cheating buyer who supplies another buyer's Merkle path", async () => {
+    const sim = await deployWithBothSellers();
+    const realCommitment = computeCommitment(SECRET, NIMMI);
+    await sim.addCommitment(OPERATOR_KEY, NIMMI, realCommitment);
+    // The cheater doesn't know SECRET, so they hand the contract the path
+    // of the real buyer's commitment instead of their own.
+    sim.useWitnesses({
+      ...witnesses,
+      commitmentPath: ({ privateState, ledger: state }) => [
+        privateState,
+        state.commitments.findPathForLeaf(realCommitment)!,
+      ],
+    });
+    await expect(
+      sim.submitReview(OTHER_SECRET, NIMMI, 1, REVIEW_HASH),
+    ).rejects.toThrow("Invalid review pass");
+    expect(sim.ledger().reviewCount.lookup(NIMMI).read()).toBe(0n);
+  });
+
+  it("rejects the largest possible rating value (255)", async () => {
+    const sim = await deployWithBothSellers();
+    await sim.addCommitment(
+      OPERATOR_KEY,
+      NIMMI,
+      computeCommitment(SECRET, NIMMI),
+    );
+    await expect(
+      sim.submitReview(SECRET, NIMMI, 255, REVIEW_HASH),
+    ).rejects.toThrow("Rating must be between 1 and 5");
+  });
+
+  it("doesn't let the operator key post reviews", async () => {
+    const sim = await deployWithBothSellers();
+    await sim.addCommitment(
+      OPERATOR_KEY,
+      NIMMI,
+      computeCommitment(SECRET, NIMMI),
+    );
+    await expect(
+      sim.submitReview(OPERATOR_KEY, NIMMI, 5, REVIEW_HASH),
+    ).rejects.toThrow("Invalid review pass");
   });
 });

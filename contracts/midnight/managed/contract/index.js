@@ -233,14 +233,14 @@ export class Contract {
         if (!(typeof(contextOrig_0) === 'object' && contextOrig_0.callContext.currentQueryContext != undefined)) {
           __compactRuntime.typeError('registerSeller',
                                      'argument 1 (as invoked from Typescript)',
-                                     'verified-buyers.compact line 92 char 1',
+                                     'verified-buyers.compact line 110 char 1',
                                      'CircuitContext',
                                      contextOrig_0)
         }
         if (!(sellerKey_0.buffer instanceof ArrayBuffer && sellerKey_0.BYTES_PER_ELEMENT === 1 && sellerKey_0.length === 32)) {
           __compactRuntime.typeError('registerSeller',
                                      'argument 1 (argument 2 as invoked from Typescript)',
-                                     'verified-buyers.compact line 92 char 1',
+                                     'verified-buyers.compact line 110 char 1',
                                      'Bytes<32>',
                                      sellerKey_0)
         }
@@ -271,21 +271,21 @@ export class Contract {
         if (!(typeof(contextOrig_0) === 'object' && contextOrig_0.callContext.currentQueryContext != undefined)) {
           __compactRuntime.typeError('addCommitment',
                                      'argument 1 (as invoked from Typescript)',
-                                     'verified-buyers.compact line 105 char 1',
+                                     'verified-buyers.compact line 123 char 1',
                                      'CircuitContext',
                                      contextOrig_0)
         }
         if (!(sellerKey_0.buffer instanceof ArrayBuffer && sellerKey_0.BYTES_PER_ELEMENT === 1 && sellerKey_0.length === 32)) {
           __compactRuntime.typeError('addCommitment',
                                      'argument 1 (argument 2 as invoked from Typescript)',
-                                     'verified-buyers.compact line 105 char 1',
+                                     'verified-buyers.compact line 123 char 1',
                                      'Bytes<32>',
                                      sellerKey_0)
         }
         if (!(commitment_0.buffer instanceof ArrayBuffer && commitment_0.BYTES_PER_ELEMENT === 1 && commitment_0.length === 32)) {
           __compactRuntime.typeError('addCommitment',
                                      'argument 2 (argument 3 as invoked from Typescript)',
-                                     'verified-buyers.compact line 105 char 1',
+                                     'verified-buyers.compact line 123 char 1',
                                      'Bytes<32>',
                                      commitment_0)
         }
@@ -318,28 +318,28 @@ export class Contract {
         if (!(typeof(contextOrig_0) === 'object' && contextOrig_0.callContext.currentQueryContext != undefined)) {
           __compactRuntime.typeError('submitReview',
                                      'argument 1 (as invoked from Typescript)',
-                                     'verified-buyers.compact line 116 char 1',
+                                     'verified-buyers.compact line 134 char 1',
                                      'CircuitContext',
                                      contextOrig_0)
         }
         if (!(sellerKey_0.buffer instanceof ArrayBuffer && sellerKey_0.BYTES_PER_ELEMENT === 1 && sellerKey_0.length === 32)) {
           __compactRuntime.typeError('submitReview',
                                      'argument 1 (argument 2 as invoked from Typescript)',
-                                     'verified-buyers.compact line 116 char 1',
+                                     'verified-buyers.compact line 134 char 1',
                                      'Bytes<32>',
                                      sellerKey_0)
         }
         if (!(typeof(rating_0) === 'bigint' && rating_0 >= 0n && rating_0 <= 255n)) {
           __compactRuntime.typeError('submitReview',
                                      'argument 2 (argument 3 as invoked from Typescript)',
-                                     'verified-buyers.compact line 116 char 1',
+                                     'verified-buyers.compact line 134 char 1',
                                      'Uint<0..256>',
                                      rating_0)
         }
         if (!(reviewHash_0.buffer instanceof ArrayBuffer && reviewHash_0.BYTES_PER_ELEMENT === 1 && reviewHash_0.length === 32)) {
           __compactRuntime.typeError('submitReview',
                                      'argument 3 (argument 4 as invoked from Typescript)',
-                                     'verified-buyers.compact line 116 char 1',
+                                     'verified-buyers.compact line 134 char 1',
                                      'Bytes<32>',
                                      reviewHash_0)
         }
@@ -584,7 +584,7 @@ export class Contract {
     if (!(result_0.buffer instanceof ArrayBuffer && result_0.BYTES_PER_ELEMENT === 1 && result_0.length === 32)) {
       __compactRuntime.typeError('operatorSecretKey',
                                  'return value',
-                                 'verified-buyers.compact line 46 char 1',
+                                 'verified-buyers.compact line 64 char 1',
                                  'Bytes<32>',
                                  result_0)
     }
@@ -601,7 +601,7 @@ export class Contract {
     if (!(result_0.buffer instanceof ArrayBuffer && result_0.BYTES_PER_ELEMENT === 1 && result_0.length === 32)) {
       __compactRuntime.typeError('reviewSecret',
                                  'return value',
-                                 'verified-buyers.compact line 49 char 1',
+                                 'verified-buyers.compact line 67 char 1',
                                  'Bytes<32>',
                                  result_0)
     }
@@ -619,7 +619,7 @@ export class Contract {
     if (!(typeof(result_0) === 'object' && result_0.leaf.buffer instanceof ArrayBuffer && result_0.leaf.BYTES_PER_ELEMENT === 1 && result_0.leaf.length === 32 && Array.isArray(result_0.path) && result_0.path.length === 16 && result_0.path.every((t) => typeof(t) === 'object' && typeof(t.sibling) === 'object' && typeof(t.sibling.field) === 'bigint' && t.sibling.field >= 0 && t.sibling.field <= __compactRuntime.MAX_FIELD && typeof(t.goes_left) === 'boolean'))) {
       __compactRuntime.typeError('commitmentPath',
                                  'return value',
-                                 'verified-buyers.compact line 52 char 1',
+                                 'verified-buyers.compact line 70 char 1',
                                  'struct MerkleTreePath<leaf: Bytes<32>, path: Vector<16, struct MerkleTreePathEntry<sibling: struct MerkleTreeDigest<field: Field>, goes_left: Boolean>>>',
                                  result_0)
     }
@@ -1087,7 +1087,7 @@ export function ledger(stateOrChargedState) {
         if (!(elem_0.buffer instanceof ArrayBuffer && elem_0.BYTES_PER_ELEMENT === 1 && elem_0.length === 32)) {
           __compactRuntime.typeError('member',
                                      'argument 1',
-                                     'verified-buyers.compact line 19 char 1',
+                                     'verified-buyers.compact line 37 char 1',
                                      'Bytes<32>',
                                      elem_0)
         }
@@ -1165,7 +1165,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('member',
                                      'argument 1',
-                                     'verified-buyers.compact line 22 char 1',
+                                     'verified-buyers.compact line 40 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1194,7 +1194,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('lookup',
                                      'argument 1',
-                                     'verified-buyers.compact line 22 char 1',
+                                     'verified-buyers.compact line 40 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1275,7 +1275,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('member',
                                      'argument 1',
-                                     'verified-buyers.compact line 23 char 1',
+                                     'verified-buyers.compact line 41 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1304,7 +1304,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('lookup',
                                      'argument 1',
-                                     'verified-buyers.compact line 23 char 1',
+                                     'verified-buyers.compact line 41 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1385,7 +1385,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('member',
                                      'argument 1',
-                                     'verified-buyers.compact line 24 char 1',
+                                     'verified-buyers.compact line 42 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1414,7 +1414,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('lookup',
                                      'argument 1',
-                                     'verified-buyers.compact line 24 char 1',
+                                     'verified-buyers.compact line 42 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1483,7 +1483,7 @@ export function ledger(stateOrChargedState) {
         if (!(typeof(rt_0) === 'object' && typeof(rt_0.field) === 'bigint' && rt_0.field >= 0 && rt_0.field <= __compactRuntime.MAX_FIELD)) {
           __compactRuntime.typeError('checkRoot',
                                      'argument 1',
-                                     'verified-buyers.compact line 30 char 1',
+                                     'verified-buyers.compact line 48 char 1',
                                      'struct MerkleTreeDigest<field: Field>',
                                      rt_0)
         }
@@ -1533,14 +1533,14 @@ export function ledger(stateOrChargedState) {
         if (!(typeof(index_0) === 'bigint' && index_0 >= 0 && index_0 <= __compactRuntime.MAX_FIELD)) {
           __compactRuntime.typeError('path_for_leaf',
                                      'argument 1',
-                                     'verified-buyers.compact line 30 char 1',
+                                     'verified-buyers.compact line 48 char 1',
                                      'Field',
                                      index_0)
         }
         if (!(leaf_0.buffer instanceof ArrayBuffer && leaf_0.BYTES_PER_ELEMENT === 1 && leaf_0.length === 32)) {
           __compactRuntime.typeError('path_for_leaf',
                                      'argument 2',
-                                     'verified-buyers.compact line 30 char 1',
+                                     'verified-buyers.compact line 48 char 1',
                                      'Bytes<32>',
                                      leaf_0)
         }
@@ -1555,7 +1555,7 @@ export function ledger(stateOrChargedState) {
         if (!(leaf_0.buffer instanceof ArrayBuffer && leaf_0.BYTES_PER_ELEMENT === 1 && leaf_0.length === 32)) {
           __compactRuntime.typeError('find_path_for_leaf',
                                      'argument 1',
-                                     'verified-buyers.compact line 30 char 1',
+                                     'verified-buyers.compact line 48 char 1',
                                      'Bytes<32>',
                                      leaf_0)
         }
@@ -1619,7 +1619,7 @@ export function ledger(stateOrChargedState) {
         if (!(elem_0.buffer instanceof ArrayBuffer && elem_0.BYTES_PER_ELEMENT === 1 && elem_0.length === 32)) {
           __compactRuntime.typeError('member',
                                      'argument 1',
-                                     'verified-buyers.compact line 33 char 1',
+                                     'verified-buyers.compact line 51 char 1',
                                      'Bytes<32>',
                                      elem_0)
         }
@@ -1697,7 +1697,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('member',
                                      'argument 1',
-                                     'verified-buyers.compact line 41 char 1',
+                                     'verified-buyers.compact line 59 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1726,7 +1726,7 @@ export function ledger(stateOrChargedState) {
         if (!(key_0.buffer instanceof ArrayBuffer && key_0.BYTES_PER_ELEMENT === 1 && key_0.length === 32)) {
           __compactRuntime.typeError('lookup',
                                      'argument 1',
-                                     'verified-buyers.compact line 41 char 1',
+                                     'verified-buyers.compact line 59 char 1',
                                      'Bytes<32>',
                                      key_0)
         }
@@ -1777,14 +1777,14 @@ export const pureCircuits = {
     if (!(secret_0.buffer instanceof ArrayBuffer && secret_0.BYTES_PER_ELEMENT === 1 && secret_0.length === 32)) {
       __compactRuntime.typeError('computeCommitment',
                                  'argument 1',
-                                 'verified-buyers.compact line 72 char 1',
+                                 'verified-buyers.compact line 90 char 1',
                                  'Bytes<32>',
                                  secret_0)
     }
     if (!(sellerKey_0.buffer instanceof ArrayBuffer && sellerKey_0.BYTES_PER_ELEMENT === 1 && sellerKey_0.length === 32)) {
       __compactRuntime.typeError('computeCommitment',
                                  'argument 2',
-                                 'verified-buyers.compact line 72 char 1',
+                                 'verified-buyers.compact line 90 char 1',
                                  'Bytes<32>',
                                  sellerKey_0)
     }
@@ -1798,7 +1798,7 @@ export const pureCircuits = {
     if (!(secret_0.buffer instanceof ArrayBuffer && secret_0.BYTES_PER_ELEMENT === 1 && secret_0.length === 32)) {
       __compactRuntime.typeError('computeNullifier',
                                  'argument 1',
-                                 'verified-buyers.compact line 79 char 1',
+                                 'verified-buyers.compact line 97 char 1',
                                  'Bytes<32>',
                                  secret_0)
     }
