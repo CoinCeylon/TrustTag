@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./managed/contract/index.d.ts",
+      "import": "./managed/contract/index.js"
+    },
+    "./managed/*": "./managed/*"
+  },
   "scripts": {
     "compile": "compact compile +0.37.0 src/verified-buyers.compact managed",
     "test": "vitest run",
