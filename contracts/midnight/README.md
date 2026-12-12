@@ -47,7 +47,26 @@ pnpm --filter @trusttag/midnight-contract run deploy   # needs MIDNIGHT_OPERATOR
 - `deploy` runs through `tsx`, because some system Node builds (e.g. Debian's) can't run `.ts` files directly.
 - After any change to the contract, run `compile` and commit `managed/` too. `managed/keys/` (proving keys, ~11 MB per circuit) is gitignored, so anyone who needs the keys (P2, the deploy script) runs `compile` once after pulling.
 
-After deploying, put the address in your `.env` as `MIDNIGHT_CONTRACT_ADDRESS` and `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`, and post it in `#interfaces` for everyone.
+### Deploying (task 7)
+
+`run deploy` reads the root `.env` and needs:
+
+| Variable | Preprod value |
+| --- | --- |
+| `MIDNIGHT_NETWORK` | `preprod` (the default) |
+| `MIDNIGHT_OPERATOR_SEED` | 64 hex chars; this wallet pays the fees, so fund it at the faucet first |
+| `MIDNIGHT_NODE_URL` | `https://rpc.midnight-preprod.blockfrost.io?project_id=<id>` (the WebSocket URL is derived from it) |
+| `MIDNIGHT_INDEXER_URL` | `https://midnight-preprod.blockfrost.io/api/v0?project_id=<id>` |
+| `MIDNIGHT_INDEXER_WS_URL` | `wss://midnight-preprod.blockfrost.io/api/v0/ws?project_id=<id>` |
+| `PROOF_SERVER_URL` | `http://localhost:6300` (the default) |
+
+The Blockfrost project ID goes **inside the URLs**, so no new env var is needed.
+
+It syncs the operator wallet, registers its tNIGHT for DUST if needed (the first Preprod sync can take hours), deploys, prints the contract address and tx ID, and **writes `MIDNIGHT_CONTRACT_ADDRESS` and `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS` into the root `.env`**. Post the address in `#interfaces`.
+
+**Operator key rule (P2 must match this):** the contract's operator secret key is the **32 bytes of `MIDNIGHT_OPERATOR_SEED`**. The deploy stores only its hash, so `registerSeller` and `addCommitment` only work from a client whose `operatorSecretKey` witness returns those same bytes.
+
+Tested on 2026-12-12 against a local Midnight devnet: deploy succeeded, then `registerSeller` as the operator went through with a real proof and the seller showed up in the on-chain ledger.
 
 ## For P2: using the compiled contract
 

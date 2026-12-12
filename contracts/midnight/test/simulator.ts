@@ -1,37 +1,14 @@
 // Runs the compiled VerifiedBuyers contract in memory, with no network and no proofs.
 // Each call starts from the ledger state the previous call left behind, like the real chain.
 import * as RT from "@midnight-ntwrk/compact-runtime";
+import { Contract, ledger, type Ledger } from "../managed/contract/index.js";
 import {
-  Contract,
-  ledger,
-  type Ledger,
-  type Witnesses,
-} from "../managed/contract/index.js";
-
-/** What the caller keeps privately. Unused fields are just zeros. */
-export interface CallerPrivateState {
-  operatorSecretKey: Uint8Array;
-  reviewSecret: Uint8Array;
-}
+  ZERO_KEY,
+  witnesses,
+  type VerifiedBuyersPrivateState as CallerPrivateState,
+} from "../src/witnesses.js";
 
 const COIN_PUBLIC_KEY = "0".repeat(64);
-const ZEROS = new Uint8Array(32);
-
-/** The private inputs, the same way P2's real client must supply them. */
-export const witnesses: Witnesses<CallerPrivateState> = {
-  operatorSecretKey: ({ privateState }) => [
-    privateState,
-    privateState.operatorSecretKey,
-  ],
-  reviewSecret: ({ privateState }) => [privateState, privateState.reviewSecret],
-  // Look the commitment up in the public tree. If it isn't there, return a path
-  // that can't match any root, so the contract rejects it as "Invalid review pass".
-  commitmentPath: ({ privateState, ledger: state }, commitment) => [
-    privateState,
-    state.commitments.findPathForLeaf(commitment) ??
-      state.commitments.pathForLeaf(0n, commitment),
-  ],
-};
 
 type ImpureCircuitId = "registerSeller" | "addCommitment" | "submitReview";
 
@@ -52,7 +29,7 @@ export class VerifiedBuyersSimulator {
     const contract = new Contract(witnesses);
     const result = await contract.initialState(
       RT.createConstructorContext(
-        { operatorSecretKey, reviewSecret: ZEROS },
+        { operatorSecretKey, reviewSecret: ZERO_KEY },
         COIN_PUBLIC_KEY,
       ),
     );
@@ -119,8 +96,8 @@ export class VerifiedBuyersSimulator {
       coinPublicKeyOrZswapState: COIN_PUBLIC_KEY,
       contractState: this.state,
       privateState: {
-        operatorSecretKey: secrets.operatorSecretKey ?? ZEROS,
-        reviewSecret: secrets.reviewSecret ?? ZEROS,
+        operatorSecretKey: secrets.operatorSecretKey ?? ZERO_KEY,
+        reviewSecret: secrets.reviewSecret ?? ZERO_KEY,
       },
     });
   }
