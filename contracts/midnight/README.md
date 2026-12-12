@@ -68,6 +68,27 @@ It syncs the operator wallet, registers its tNIGHT for DUST if needed (the first
 
 Tested on 2026-12-12 against a local Midnight devnet: deploy succeeded, then `registerSeller` as the operator went through with a real proof and the seller showed up in the on-chain ledger.
 
+## Deployments
+
+| Network | Contract address | Deploy tx | Date |
+| --- | --- | --- | --- |
+| **Midnight Preview** | `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd` | `00c349373546afc7ead4803246ba6acb34ee4dedb629af74ee23304f7af3c13d8e` | 2026-12-12 |
+| Midnight Preprod | in progress (Blockfrost wallet sync) | | |
+
+The Preview deployment is confirmed by the public indexer (`contractAction` → `ContractDeploy`). To use it, set these in your `.env` (Preview needs no token):
+
+```
+MIDNIGHT_NETWORK=preview
+NEXT_PUBLIC_MIDNIGHT_NETWORK=preview
+MIDNIGHT_NODE_URL=https://rpc.preview.midnight.network
+MIDNIGHT_INDEXER_URL=https://indexer.preview.midnight.network/api/v4/graphql
+MIDNIGHT_INDEXER_WS_URL=wss://indexer.preview.midnight.network/api/v4/graphql/ws
+MIDNIGHT_CONTRACT_ADDRESS=d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd
+NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS=d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd
+```
+
+Copy each `MIDNIGHT_*` URL into its `NEXT_PUBLIC_` twin as well. `MIDNIGHT_OPERATOR_SEED` for this deployment is shared privately by P1 (the operator key is its 32 bytes; see "Deploying").
+
 ## For P2: using the compiled contract
 
 Add `"@trusttag/midnight-contract": "workspace:*"` to `packages/midnight-client` and import it through the package (never through file paths):
