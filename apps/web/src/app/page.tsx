@@ -13,6 +13,8 @@ export default function LandingPage() {
     { href: `/dashboard/${DEMO_SELLER.slug}`, label: T.demoLinks.dashboard },
     { href: "/rider", label: T.demoLinks.rider },
     { href: "/dev/sms", label: T.demoLinks.sms },
+    // A plain HTML file, not a Next.js page, so it opens with a normal link.
+    { href: "/demo-shop", label: T.demoLinks.shop, plain: true },
   ];
   return (
     <div className="space-y-6">
@@ -53,12 +55,21 @@ export default function LandingPage() {
         <ul className="grid gap-2 sm:grid-cols-2">
           {demoLinks.map((link) => (
             <li key={link.href}>
-              <Link
-                href={link.href}
-                className="text-brand underline underline-offset-2"
-              >
-                {link.label} →
-              </Link>
+              {"plain" in link ? (
+                <a
+                  href={link.href}
+                  className="text-brand underline underline-offset-2"
+                >
+                  {link.label} →
+                </a>
+              ) : (
+                <Link
+                  href={link.href}
+                  className="text-brand underline underline-offset-2"
+                >
+                  {link.label} →
+                </Link>
+              )}
             </li>
           ))}
         </ul>

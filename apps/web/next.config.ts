@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
     };
     return config;
   },
+  // The demo shop is a plain HTML file, like a real small shop's site (public/demo-shop.html).
+  rewrites: async () => [
+    { source: "/demo-shop", destination: "/demo-shop.html" },
+  ],
   // Don't let `next dev` write its own AGENTS.md: the repo's AI rules live in the root CLAUDE.md.
   agentRules: false,
   experimental: { agentUpgrade: false },

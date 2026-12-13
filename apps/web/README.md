@@ -55,17 +55,26 @@ apps/web/
 
 ## Tasks (one AI session each, in order)
 
-| #   | Phase | Task                                                                        | Done when               |
-| --- | ----- | --------------------------------------------------------------------------- | ----------------------- |
-| 1   | 1     | App shell, design tokens, shared components, `lib/api.ts`                   |                         |
-| 2   | 1     | `/signup` + `/dashboard/[slug]`                                             |                         |
-| 3   | 1     | `/rider` + `/dev/sms`                                                       | Demo steps 1–2 on mocks |
-| 4   | 1     | `/r/[slug]` with mock `submitReview`                                        | Demo steps 4–5 on mocks |
-| 5   | 1     | `/s/[slug]` trust page                                                      | Sync 2 passes           |
-| 6   | 2     | Review page on real Midnight with P2's `<ProofStep>`                        | Sync 3 passes           |
-| 7   | 2     | Playwright demo test                                                        | Runs in CI on mocks     |
-| 8   | 3     | `/embed`, `widget.js`, `/demo-shop`, Open Graph link preview, Cardano links | Demo step 9             |
-| 9   | 4     | Landing page, phone polish                                                  |                         |
+| #   | Phase | Task                                                                        | Done when                                                         |
+| --- | ----- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1   | 1     | App shell, design tokens, shared components, `lib/api.ts`                   | ✅ (#31)                                                          |
+| 2   | 1     | `/signup` + `/dashboard/[slug]`                                             | ✅ (#32)                                                          |
+| 3   | 1     | `/rider` + `/dev/sms`                                                       | ✅ Demo steps 1–2 on mocks (#34)                                  |
+| 4   | 1     | `/r/[slug]` with mock `submitReview`                                        | ✅ Demo steps 4–5 on mocks (#34)                                  |
+| 5   | 1     | `/s/[slug]` trust page                                                      | ✅ (#35)                                                          |
+| 6   | 2     | Review page on real Midnight with P2's `<ProofStep>`                        | Sync 3 passes                                                     |
+| 7   | 2     | Playwright demo test                                                        | Runs in CI on mocks                                               |
+| 8   | 3     | `/embed`, `widget.js`, `/demo-shop`, Open Graph link preview, Cardano links | ✅ Demo step 9 (Cardano links dropped: no cardano-client in v1.1) |
+| 9   | 4     | Landing page, phone polish                                                  |                                                                   |
+
+## Widget and link preview
+
+- A seller adds the widget to any website with one line (copied from their dashboard):
+  `<script src="https://<web>/widget.js" data-seller="<slug>" async></script>`.
+  `widget.js` puts `/embed/<slug>` in an iframe right after that line and sizes it to fit
+  (the embed page posts its height with `postMessage`). `/demo-shop` shows it on a sample shop.
+- `/s/<slug>/opengraph-image` is the WhatsApp / Facebook preview picture. Those apps fetch it
+  from the internet, so it only shows when `WEB_BASE_URL` is a public address, not `localhost`.
 
 ## Rules
 
