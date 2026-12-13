@@ -2,125 +2,145 @@
 
 **Verified, anonymous, undeletable reviews for social-media sellers in Sri Lanka.**
 
-A seller ships through a partner courier. The courier confirms delivery. Only that buyer can then leave a review: anonymously (proven with a zero-knowledge proof on **Midnight**) and permanently (archived on **Cardano**). The seller gets one trust link and badge to post on Facebook, Instagram, WhatsApp or their own website.
+Social-media buyers on Facebook, Instagram, and WhatsApp have no reliable way to tell real customer reviews from fake screenshots—and sellers can delete bad reviews at will. **TrustTag** fixes this with zero-knowledge privacy on **Midnight** and an optional independent witness on **Cardano**:
 
-Built for **UniHack 2026** by a team of five. Test networks only, no real money.
+1. **Verified delivery:** A seller ships through a partner courier. When the courier confirms delivery, Midnight records a cryptographic commitment and the buyer receives a private one-time review link (`#pass=…` stays in the URL fragment and is never sent to any server).
+2. **Anonymous, one-time review (Midnight):** The buyer submits a zero-knowledge proof that they hold a valid delivery pass for that seller—without revealing which order, phone number, or address it came from. A one-time nullifier stops double-reviewing, and nobody (not even the seller) can delete a review.
+3. **Verify independently (in the browser):** Any visitor on a seller's trust page can click **Verify independently** to read Midnight directly from their browser, recount deliveries and ratings, and re-hash every review's text—without trusting TrustTag's server.
+4. **Optional Cardano witness:** A standalone, one-way anchor service periodically fingerprints the entire Midnight review log into a single Merkle root and writes it to **Cardano Preprod** transaction metadata (label `7374`). It can be switched off with `ENABLE_ANCHOR=false` or deleted completely without affecting the core product.
+
+Built for **UniHack 2026** by a team of five. **Test networks only — no real money.**
 
 ---
 
-## Read these first (humans and AIs)
+## Live Testnet Deployments
 
-| File | What it is | Who must read it |
+Judges and reviewers can inspect and verify our live testnet records directly (no wallets or API keys required):
+
+| Component | Network | Record |
 | --- | --- | --- |
-| [`CLAUDE.md`](CLAUDE.md) | Rules every AI assistant follows in this repo | Everyone's AI, every session |
-| [`docs/INTERFACES.md`](docs/INTERFACES.md) | **The contract between all parts.** Function names, types, API routes, hashes, env vars | Everyone before writing code |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the parts fit and what data goes where | Everyone |
-| [`docs/TEAM_WORKFLOW.md`](docs/TEAM_WORKFLOW.md) | Roles, phases, when we talk, Git rules, how to change an interface | Everyone |
-| [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) | The 3-minute demo we are building towards | Everyone |
-| `README.md` in each folder | What that folder owns, its public functions, how to run it, when it's done | The folder's owner and their AI |
+| `VerifiedBuyers` contract | **Midnight Preview** | Address: `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd`<br>Deploy tx: `00c349373546afc7ead4803246ba6acb34ee4dedb629af74ee23304f7af3c13d8e` |
+| Cardano anchor checkpoint | **Cardano Preprod** | Tx: [`a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6`](https://preprod.cexplorer.io/tx/a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6)<br>Anchors Midnight Preview block `517772` (metadata label `7374`) |
 
-If a README and your AI disagree, **the README wins**. If two READMEs disagree, **`docs/INTERFACES.md` wins**, and you raise it in the team chat.
-
----
-
-## The five roles
-
-| ID | Role | Owns (folders) | Also responsible for |
-| --- | --- | --- | --- |
-| **P1** | Midnight Contract Lead | `contracts/midnight` | Contract tests, deploy script, privacy explanation in the pitch |
-| **P2** | Privacy Flow Lead | `packages/midnight-client` | Proof server setup for everyone, buyer proof in the browser, Midnight mock |
-| **P3** | Cardano Lead | `contracts/cardano`, `packages/cardano-client` | Cardano mock, explorer links, badge token |
-| **P4** | Server and Integration Lead | `apps/server` | Mock courier + SMS, relay between chains, fraud flags, merging + CI, end-to-end runs |
-| **P5** | Product, Frontend and Shared Contracts | `apps/web` (built mostly with AI), `packages/shared`, `docs/` | Owner of `docs/INTERFACES.md`, end-to-end tests, pitch deck, demo |
-
-Nobody owns "the whole frontend" by hand: P5 generates `apps/web` with AI from the page specs in `apps/web/README.md`, and spends the saved time on the shared contracts, testing and the pitch. Others may add their own UI pieces (e.g. P2 owns the proof step component).
-
----
-
-## Folder map
-
-```
-trusttag/
-├── CLAUDE.md                 # AI rules (all AIs)
-├── AGENTS.md                 # pointer for non-Claude AIs
-├── README.md                 # this file
-├── .env.example              # every environment variable, no real values
-├── .nvmrc                    # Node version (22)
-├── package.json              # pnpm workspace root
-├── pnpm-workspace.yaml
-├── .github/
-│   ├── CODEOWNERS            # who must review which folder
-│   └── pull_request_template.md
-├── docs/
-│   ├── INTERFACES.md         # THE contract between parts (owner: P5)
-│   ├── ARCHITECTURE.md
-│   ├── TEAM_WORKFLOW.md
-│   └── DEMO_SCRIPT.md
-├── packages/
-│   ├── shared/               # P5 · types, zod schemas, hash helpers, constants
-│   ├── midnight-client/      # P2 · TypeScript wrapper around the Midnight contract (+ mock)
-│   └── cardano-client/       # P3 · TypeScript wrapper around Cardano (+ mock)
-├── contracts/
-│   ├── midnight/             # P1 · Compact contract: VerifiedBuyers
-│   └── cardano/              # P3 · Aiken contracts: review_vault, trust_badge
-└── apps/
-    ├── server/               # P4 · REST API, database, relay, mock courier, mock SMS
-    └── web/                  # P5 · Next.js: dashboard, trust page, review page, widget
-```
-
----
-
-## Quick start
-
-> **Windows users: develop inside WSL2 (Ubuntu).** Midnight's Compact compiler and proof server are Linux-only. Give WSL2 at least 4 GB of memory, or proof generation crashes. See [`docs/TEAM_WORKFLOW.md`](docs/TEAM_WORKFLOW.md#1-machine-setup).
+### Verify the live checkpoint yourself (zero keys needed)
 
 ```bash
-nvm install 22 && nvm use 22
-corepack enable              # gives you pnpm
 pnpm install
-cp .env.example .env         # fill in your own keys; never commit .env
-
-# Run everything on mocks (no blockchain needed):
-USE_MOCK_MIDNIGHT=true USE_MOCK_CARDANO=true pnpm dev
-
-# Proof server (needed when USE_MOCK_MIDNIGHT=false):
-pnpm proof-server            # runs the Docker image on port 6300
+pnpm --filter @trusttag/shared build
+pnpm --filter @trusttag/anchor-core build
+pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
 ```
 
-| Service | URL |
-| --- | --- |
-| Website | http://localhost:3000 |
-| Server API | http://localhost:4000/api |
-| Midnight proof server | http://localhost:6300 |
+This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `517772` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
 
 ---
 
-## Day 1: from these files to a working repo
+## Architecture & Privacy
 
-1. **P4** commits these files to `main` as they are (first commit).
-2. **P5** fills in the real GitHub usernames in `.github/CODEOWNERS`, and the real dates in `docs/TEAM_WORKFLOW.md` §3.
-3. **P4** opens Claude Code in the repo (inside WSL2) and runs this prompt on branch `p4/scaffold`:
+```
+  Core Product (Midnight-only)                   Optional Witness (Cardano Preprod)
+ ┌────────────────────────────────────┐         ┌───────────────────────────────────┐
+ │  apps/web (Next.js)                │         │  apps/web/src/optional            │
+ │   ├─ Seller dashboard, rider,      │         │   └─ AnchoredBanner & ReviewTag   │
+ │   │  review page, trust page       │         │      (hidden when switch is off)  │
+ │   └─ VerifyPanel (browser →        │         └─────────────────▲─────────────────┘
+ │      Midnight direct recount)      │                           │ read-only proofs
+ │            │                       │         ┌─────────────────┴─────────────────┐
+ │  apps/server (Express + SQLite)    │         │  apps/anchor (Koios / Blockfrost) │
+ │            │                       │         │   ├─ Reads Midnight review log    │
+ │  packages/midnight-client          │         │   ├─ Computes Merkle root         │
+ │            │                       │         │   │  (@trusttag/anchor-core)      │
+ │  contracts/midnight                │ ──read─▶│   └─ Writes metadata label 7374   │
+ │   └─ VerifiedBuyers (Compact ZK)   │         │      + standalone anchor:verify   │
+ └────────────────────────────────────┘         └───────────────────────────────────┘
+```
 
-   ```
-   I am P4 on the TrustTag team. Read CLAUDE.md, README.md, every file in docs/,
-   and every README.md in apps/, packages/ and contracts/.
-   Scaffold the monorepo exactly as described there:
-   - each package/app gets its package.json (names and exports as documented),
-     tsconfig extending tsconfig.base.json, src/ with empty files from its folder layout,
-     each exported function stubbed to throw TrustTagError('INTERNAL', 'not implemented'),
-     and a placeholder test.
-   - Do NOT change packages/shared/src, docs/, CLAUDE.md, or any README.
-   - Add ESLint (flat config) + Prettier, and a GitHub Actions workflow running
-     pnpm install, lint, typecheck and test on every pull request.
-   - Make `pnpm install`, `pnpm typecheck` and `pnpm test` pass.
-   Give me the file list and a commit message when done.
-   ```
-4. Everyone pulls `main`, does the machine setup in `docs/TEAM_WORKFLOW.md` §1, and confirms `pnpm test` passes.
-5. Hold **Sync 1 (interface freeze)**. Then each person starts task 1 in their folder README.
+- **What goes on-chain:** seller key (`sha256(slug)`), delivery commitments, used nullifiers, public counters (`deliveryCount`, `reviewCount`, `ratingSum`), and review hashes (`sha256(slug|rating|text)`). On Cardano (optional): only the hourly Merkle root, review count, and Midnight block height.
+- **What NEVER goes on-chain:** buyer name, phone number, delivery address, order ID, review pass secret, or which delivery produced which review.
+- **One-way anchor rule:** Nothing in the core product may import `@trusttag/anchor-core` or `@trusttag/anchor`. Enforced automatically by `pnpm --filter @trusttag/anchor check:one-way`.
 
-## The rule that keeps us out of disputes
+---
 
-1. **Interfaces first, code second.** Every function and route another person calls is written in `docs/INTERFACES.md` and typed in `packages/shared`. Build to those exact names and shapes.
-2. **Mock first.** Every package ships a mock with the same interface, so nobody waits for anybody.
-3. **Stay in your folder.** Need a change in someone else's part? Open an issue and tag them. Never edit their folder.
-4. **Changing an interface is a team decision**, not an AI decision. Process: `docs/TEAM_WORKFLOW.md` § Interface changes.
+## Repository Structure
+
+```text
+TrustTag/
+├── contracts/
+│   └── midnight/                 # P1 · Compact ZK contract (VerifiedBuyers), tests & Preview deploy
+├── packages/
+│   ├── shared/                   # P5 · Zod schemas, hash helpers, constants, error codes
+│   ├── midnight-client/          # P2 · TypeScript Midnight client, browser prover & mock
+│   └── anchor-core/              # P3 · Pure Merkle root, inclusion proofs & checkpoint schema
+├── apps/
+│   ├── server/                   # P4 · REST API, SQLite/Prisma DB, mock courier & SMS, fraud flags
+│   ├── web/                      # P5 · Next.js frontend (P2: proof step, P3: VerifyPanel & optional/)
+│   └── anchor/                   # P3 · Optional Cardano Preprod anchor service, HTTP proof API & CLI
+└── docs/
+    ├── INTERFACES.md             # Contract between all packages (types, routes, hashes, env vars)
+    ├── ARCHITECTURE.md           # System design and privacy rules
+    ├── DEMO_SCRIPT.md            # 3-minute hackathon demo script
+    ├── DECISIONS.md              # Architecture decision log
+    └── TEAM_WORKFLOW.md          # Phases, sync points, Git and interface-change process
+```
+
+---
+
+## Quick Start
+
+**Requirements:** Node.js **22** and **pnpm** (Windows users should develop inside WSL2 Ubuntu for Midnight's Compact toolchain and proof server).
+
+```bash
+pnpm install
+
+# Build shared workspace packages
+pnpm --filter @trusttag/shared build
+pnpm --filter @trusttag/anchor-core build
+
+# Run tests
+pnpm --filter @trusttag/shared test
+pnpm --filter @trusttag/midnight-contract test
+pnpm --filter @trusttag/anchor-core test
+pnpm --filter @trusttag/anchor test
+
+# Verify the one-way anchor boundary (0 core -> anchor imports)
+pnpm --filter @trusttag/anchor check:one-way
+```
+
+### Running the optional Cardano anchor
+
+Uses **Koios Preprod** by default (free, no account or API key needed, since Blockfrost closed new sign-ups) and automatically switches to **Blockfrost** if `BLOCKFROST_PROJECT_ID` is set.
+
+```bash
+# Offline mock mode (no blockchain needed):
+USE_MOCK_MIDNIGHT=true USE_MOCK_CARDANO=true pnpm --filter @trusttag/anchor anchor:once
+
+# Live Midnight Preview -> mock Cardano:
+USE_MOCK_CARDANO=true pnpm --filter @trusttag/anchor anchor:once
+
+# Start hourly anchor service + read-only proof API (port 4100):
+pnpm --filter @trusttag/anchor anchor:start
+```
+
+See [`apps/anchor/README.md`](apps/anchor/README.md) and [`contracts/midnight/README.md`](contracts/midnight/README.md) for environment variables and network setup. **Never commit `.env`, mnemonics, or seeds.**
+
+---
+
+## Team Roles
+
+| Role | Focus | Owned Folders |
+| --- | --- | --- |
+| **P1** | Midnight Contract Lead | `contracts/midnight` |
+| **P2** | Privacy Flow Lead | `packages/midnight-client`, web proof step |
+| **P3** | Trust & Verification Lead | Web `VerifyPanel`, `packages/anchor-core`, `apps/anchor`, `apps/web/src/optional` |
+| **P4** | Server & Integration Lead | `apps/server`, root config, CI |
+| **P5** | Product, Frontend & Shared Contracts | `packages/shared`, `docs/`, rest of `apps/web` |
+
+---
+
+## Documentation
+
+- [`docs/INTERFACES.md`](docs/INTERFACES.md) — shared types, hash helpers, API routes, and env vars
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — data flow and privacy boundaries
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — 3-minute live demo walkthrough
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — technical decisions log
+- [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md) — repository rules for AI coding assistants
