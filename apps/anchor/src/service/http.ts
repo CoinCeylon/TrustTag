@@ -18,6 +18,75 @@ export interface AnchorHttpOptions {
   contractAddress?: string;
 }
 
+/** Structured JSON response returned by handleAnchorRequest. */
+export interface AnchorHttpResponse {
+  status: number;
+  body: unknown;
+}
+
+/** Handles one anchor API request without binding a socket (used by createAnchorHttpServer and tests). */
+export async function handleAnchorRequest(
+  method: string,
+  rawUrl: string,
+  options: AnchorHttpOptions,
+): Promise<AnchorHttpResponse> {
+  if (method !== 'GET') {
+    return { status: 405, body: { error: { code: 'VALIDATION_FAILED', message: 'Method not allowed.' } } };
+  }
+
+  const pathname = new URL(rawUrl, 'http://localhost').pathname;
+
+  try {
+    if (pathname === '/health') {
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          enabled: options.cardano.mode !== 'disabled',
+          midnight: options.midnight.mode,
+          cardano: options.cardano.mode,
+        },
+      };
+    }
+
+    if (pathname === '/checkpoints') {
+      const items = await options.cardano.listCheckpoints(options.contractAddress);
+      return { status: 200, body: { items } };
+    }
+
+    if (pathname === '/checkpoints/latest') {
+      const latest = await options.cardano.getLatestCheckpoint(options.contractAddress);
+      return { status: 200, body: { latest } };
+    }
+
+    const proofMatch = pathname.match(/^\/proof\/([^/]+)$/);
+    if (proofMatch?.[1]) {
+      const nullifier = decodeURIComponent(proofMatch[1]);
+      if (!isHex32(nullifier)) {
+        throw new TrustTagError('VALIDATION_FAILED', 'Nullifier must be 64 lowercase hex characters.');
+      }
+      const latest = await options.cardano.getLatestCheckpoint(options.contractAddress);
+      if (!latest) {
+        return { status: 200, body: { anchored: false, latest: null, proof: null } };
+      }
+      const entries = await options.midnight.readReviewLog({ blockHeight: latest.checkpoint.h });
+      const proof = inclusionProof(entries, nullifier);
+      return {
+        status: 200,
+        body: { anchored: proof !== null, latest, proof },
+      };
+    }
+
+    return { status: 404, body: { error: { code: 'VALIDATION_FAILED', message: 'Route not found.' } } };
+  } catch (err) {
+    if (err instanceof TrustTagError) {
+      return { status: err.httpStatus, body: err.toBody() };
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    return { status: 500, body: { error: { code: 'INTERNAL', message } } };
+  }
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
@@ -42,66 +111,7 @@ export function createAnchorHttpServer(options: AnchorHttpOptions): http.Server 
       return;
     }
 
-    if (req.method !== 'GET') {
-      sendJson(res, 405, { error: { code: 'VALIDATION_FAILED', message: 'Method not allowed.' } });
-      return;
-    }
-
-    const url = new URL(req.url ?? '/', 'http://localhost');
-    const pathname = url.pathname;
-
-    try {
-      if (pathname === '/health') {
-        sendJson(res, 200, {
-          ok: true,
-          enabled: options.cardano.mode !== 'disabled',
-          midnight: options.midnight.mode,
-          cardano: options.cardano.mode,
-        });
-        return;
-      }
-
-      if (pathname === '/checkpoints') {
-        const items = await options.cardano.listCheckpoints(options.contractAddress);
-        sendJson(res, 200, { items });
-        return;
-      }
-
-      if (pathname === '/checkpoints/latest') {
-        const latest = await options.cardano.getLatestCheckpoint(options.contractAddress);
-        sendJson(res, 200, { latest });
-        return;
-      }
-
-      const proofMatch = pathname.match(/^\/proof\/([^/]+)$/);
-      if (proofMatch?.[1]) {
-        const nullifier = decodeURIComponent(proofMatch[1]);
-        if (!isHex32(nullifier)) {
-          throw new TrustTagError('VALIDATION_FAILED', 'Nullifier must be 64 lowercase hex characters.');
-        }
-        const latest = await options.cardano.getLatestCheckpoint(options.contractAddress);
-        if (!latest) {
-          sendJson(res, 200, { anchored: false, latest: null, proof: null });
-          return;
-        }
-        const entries = await options.midnight.readReviewLog({ blockHeight: latest.checkpoint.h });
-        const proof = inclusionProof(entries, nullifier);
-        sendJson(res, 200, {
-          anchored: proof !== null,
-          latest,
-          proof,
-        });
-        return;
-      }
-
-      sendJson(res, 404, { error: { code: 'VALIDATION_FAILED', message: 'Route not found.' } });
-    } catch (err) {
-      if (err instanceof TrustTagError) {
-        sendJson(res, err.httpStatus, err.toBody());
-        return;
-      }
-      const message = err instanceof Error ? err.message : String(err);
-      sendJson(res, 500, { error: { code: 'INTERNAL', message } });
-    }
+    const result = await handleAnchorRequest(req.method ?? 'GET', req.url ?? '/', options);
+    sendJson(res, result.status, result.body);
   });
 }
