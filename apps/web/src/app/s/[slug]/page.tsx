@@ -5,6 +5,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { TriangleAlert } from "lucide-react";
 import { TrustTagError, type TrustSummary } from "@trusttag/shared";
 import { AnchorBannerSlot } from "@/components/anchor-slots";
 import { Stars } from "@/components/stars";
@@ -105,7 +106,10 @@ export default async function TrustPage({ params }: Props) {
 
       {summary.flags.length > 0 ? (
         <Notice tone="warning">
-          <p className="font-semibold">{T.flagsTitle}</p>
+          <p className="inline-flex items-center gap-1.5 font-semibold">
+            <TriangleAlert size={20} strokeWidth={1.75} aria-hidden />
+            {T.flagsTitle}
+          </p>
           <ul className="mt-1 list-disc pl-5">
             {summary.flags.map((flag) => (
               <li key={flag.code}>{flag.message}</li>

@@ -7,6 +7,7 @@
  * is saved with POST /reviews. The pass is never logged, stored or shown.
  */
 import Link from "next/link";
+import { CircleCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   LIMITS,
@@ -122,9 +123,9 @@ export function ReviewForm({ slug }: { slug: string }) {
     return (
       <div className="mx-auto max-w-md space-y-4">
         <Card className="text-center">
-          <p className="text-4xl" aria-hidden>
-            🎉
-          </p>
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary-tint text-primary">
+            <CircleCheck size={28} strokeWidth={1.75} aria-hidden />
+          </span>
           <h1 className="mt-2 text-xl font-bold text-ink">{T.doneTitle}</h1>
           <p className="mt-1 text-sm text-ink/70">{T.doneBody}</p>
           <div className="mt-3 flex items-center justify-center gap-2">

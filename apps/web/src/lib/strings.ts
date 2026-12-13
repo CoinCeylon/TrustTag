@@ -13,7 +13,8 @@ export const STRINGS = {
       rider: "Rider app",
       sms: "Demo SMS",
     },
-    footer: "TrustTag · UniHack 2026 · test networks only, no real money",
+    footer: "TrustTag · 51%",
+    footerDemoGuide: "Demo guide",
   },
   common: {
     loading: "Loading…",
@@ -39,34 +40,55 @@ export const STRINGS = {
       "The server sent something we didn't expect. Please tell the TrustTag team.",
   },
   landing: {
-    title: "Reviews your buyers can actually trust",
     titlePrefix: "Reviews your buyers can ",
     titleAccent: "actually trust",
-    lead: "Screenshot reviews are easy to fake, so buyers insist on cash on delivery. TrustTag gives sellers one link with reviews that only real buyers can leave, that nobody can delete, and that anyone can check.",
-    stepsTitle: "How it works",
-    steps: [
+    lead: "Turn every delivery into a review buyers can verify.",
+    cta: "Create your free trust page",
+    perks: "Free · No app needed · Set up in 2 minutes",
+    sample: {
+      label: "Sample",
+      sellerName: "Nimmi's Batiks",
+      rating: 4.8,
+      deliveries: 312,
+      reviews: [
+        { rating: 5, text: "Lovely saree, fast delivery!" },
+        { rating: 5, text: "Exactly like the photos. Will order again." },
+      ],
+    },
+    exampleCta: "See an example",
+    exampleLabel: "Live example",
+    compare: [
       {
-        title: "Ship with a partner courier",
-        body: "When the rider confirms delivery, the buyer gets an SMS with a private, one-time review link.",
+        title: "Online reviews can't be trusted",
+        body: "Screenshots are easy to fake, so buyers hesitate to pay in advance and insist on cash on delivery.",
       },
       {
-        title: "The buyer leaves one review",
-        body: "No app, no sign-up. The blockchain proves they really bought, without revealing who they are.",
-      },
-      {
-        title: "Share your trust page",
-        body: "Post one link on Facebook, Instagram and WhatsApp. Nobody can edit or delete a review, not even us.",
+        title: "Verifiable reviews",
+        body: "Only buyers with a confirmed delivery can leave a review. Reviews remain anonymous, cannot be deleted, and can be independently verified.",
       },
     ],
-    cta: "Create your trust page",
-    demoTitle: "Demo",
-    demoLinks: {
-      trustPage: "Trust page of the demo seller",
-      dashboard: "Seller dashboard",
-      rider: "Rider app (courier)",
-      sms: "Demo phone inbox (SMS)",
-      shop: "Sample shop with the widget",
-    },
+    exampleDeliveries: (n: number) =>
+      `${n} verified ${n === 1 ? "delivery" : "deliveries"}`,
+    whyTitle: "Why sellers use TrustTag",
+    why: [
+      {
+        title: "Get paid upfront",
+        body: "Buyers trust you enough to pay in advance",
+      },
+      {
+        title: "Win more buyers",
+        body: "Stand out from sellers with fake reviews",
+      },
+      { title: "No extra work", body: "Reviews arrive after every delivery" },
+    ],
+    finalTitle: "Show your audience you're the real deal.",
+    stepsTitle: "How it works",
+    steps: [
+      { title: "Deliver an order", body: "Courier or by hand" },
+      { title: "Buyer gets a link", body: "One tap to review" },
+      { title: "Share your reviews", body: "Post one link anywhere" },
+    ],
+    trust: ["Real buyers only", "Anonymous", "Can't be deleted"],
   },
   signup: {
     title: "Create your trust page",
@@ -131,7 +153,18 @@ export const STRINGS = {
     tabs: {
       orders: "Orders",
       reviews: "Reviews",
-      share: "Share & embed",
+      share: "Share & connect",
+    },
+    connect: {
+      title: "Connect your shop system",
+      lead: "Have a website or a courier account? Connect them once and orders and deliveries arrive here by themselves. No system? Keep adding orders by hand.",
+      ordersTitle: "1. New orders, from your shop",
+      ordersHint:
+        "Your website or order system sends each new order here (POST, JSON). Use your own order number.",
+      deliveriesTitle: "2. Deliveries, from your courier",
+      deliveriesHint:
+        "Your courier's system sends this when the parcel is delivered, with the same order number. The buyer then gets their review link.",
+      copyExample: "Copy example",
     },
     share: {
       title: "Share your trust page",
@@ -312,5 +345,58 @@ export const STRINGS = {
     poweredBy: "Powered by TrustTag",
     notFound: "This TrustTag widget points to a seller that doesn't exist.",
     unavailable: "TrustTag reviews can't load right now.",
+  },
+  demo: {
+    title: "Demo guide",
+    lead: "Two kinds of sellers, one TrustTag. Open each link in its own window and lay them side by side.",
+    note: "Each Midnight step takes about 30 s.",
+    personas: [
+      {
+        tag: "Manual",
+        title: "Small seller: WhatsApp & Facebook Marketplace",
+        who: "Amaya's Cakes takes orders in chat. She adds them on her phone; her rider taps Delivered.",
+        steps: [
+          {
+            label: "Seller dashboard",
+            href: "/dashboard/amayas-cakes",
+            action: "Add an order",
+          },
+          { label: "Rider app", href: "/rider", action: "Mark it delivered" },
+          {
+            label: "Buyer's phone",
+            href: "/dev/sms",
+            action: "Tap the link and review",
+          },
+          {
+            label: "Trust page",
+            href: "/s/amayas-cakes",
+            action: "See the verified review",
+          },
+        ],
+      },
+      {
+        tag: "Connected",
+        title: "Bigger seller: own shop and courier",
+        who: "Nimmi's Batiks has a website and uses Lanka Express. Nobody touches TrustTag. How it connects: dashboard → Share & connect.",
+        steps: [
+          { label: "Seller's shop", href: "/demo-shop", action: "Buy now" },
+          {
+            label: "Seller dashboard",
+            href: "/dashboard/nimmis-batiks",
+            action: "The order appears by itself",
+          },
+          {
+            label: "Courier's system",
+            href: "/demo-courier.html",
+            action: "Mark delivered",
+          },
+          {
+            label: "Buyer's phone",
+            href: "/dev/sms",
+            action: "The SMS arrives by itself",
+          },
+        ],
+      },
+    ],
   },
 } as const;
