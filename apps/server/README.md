@@ -66,6 +66,15 @@ pnpm --filter @trusttag/server typecheck  # src + test
 
 **Sign-up order.** `POST /sellers` calls Midnight `registerSeller` first and saves the seller only if that succeeds (120 s limit, else `503 CHAIN_UNAVAILABLE`; retrying is safe). In real mode that takes about 25 s.
 
+**Show reviews in your own app.** The public read routes `GET /sellers/:slug`, `/sellers/:slug/trust`, `/sellers/:slug/reviews` and `/sellers/:slug/badge.svg` allow every origin (CORS `*`), so a seller's own website or app can load its reviews straight from the browser. They return only public data. Every other route (orders, replies, courier, proof route) stays limited to `WEB_BASE_URL`.
+
+```js
+const res = await fetch("https://<trusttag>/api/sellers/nimmis-batiks/reviews");
+const { items } = await res.json(); // each item has rating, text, createdAt and its Midnight link
+```
+
+There are two other ways to show reviews without writing any code. The website widget is one line: `<script src="https://<trusttag-web>/widget.js" data-seller="nimmis-batiks" async></script>`. The badge is an image: `<img src="https://<trusttag>/api/sellers/nimmis-batiks/badge.svg">`.
+
 ## Important behaviour
 
 - **The review pass secret never touches the database or the logger.** It lives in memory in `relay.ts` only until the SMS is sent, and in the mock SMS inbox (memory) when `MOCK_SMS=true`. If `addCommitment` fails or times out, the secret is kept in memory for that one order with the seller's delivery count from before the call: on the rider's retry, a higher count means the commitment landed, so the delivery finishes with the same secret instead of counting twice (PR #28 review, point 2).
