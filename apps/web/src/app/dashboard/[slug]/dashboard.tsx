@@ -2,6 +2,7 @@
 
 /** Seller dashboard: KPI summary, onboarding guide, fraud alerts, and tabbed workspace. */
 import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { TrustTagError } from "@trusttag/shared";
 import { Stars } from "@/components/stars";
@@ -132,7 +133,10 @@ export function Dashboard({ slug }: { slug: string }) {
 
       {summary.data && summary.data.flags.length > 0 ? (
         <Notice tone="warning">
-          <p className="font-semibold">{T.fraudFlagsTitle}</p>
+          <p className="inline-flex items-center gap-1.5 font-semibold">
+            <TriangleAlert size={20} strokeWidth={1.75} aria-hidden />
+            {T.fraudFlagsTitle}
+          </p>
           <ul className="mt-1 list-disc pl-5">
             {summary.data.flags.map((flag) => (
               <li key={flag.code}>{flag.message}</li>

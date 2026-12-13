@@ -9,7 +9,7 @@ Social-media buyers on Facebook, Instagram, and WhatsApp have no reliable way to
 3. **Verify independently (in the browser):** Any visitor on a seller's trust page can click **Verify independently** to read Midnight directly from their browser, recount deliveries and ratings, and re-hash every review's text—without trusting TrustTag's server.
 4. **Optional Cardano witness:** A standalone, one-way anchor service periodically fingerprints the entire Midnight review log into a single Merkle root and writes it to **Cardano Preprod** transaction metadata (label `7374`). It can be switched off with `ENABLE_ANCHOR=false` or deleted completely without affecting the core product.
 
-Built for **UniHack 2026** by a team of five. **Test networks only — no real money.**
+**Test networks only — no real money.**
 
 ---
 

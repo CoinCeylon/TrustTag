@@ -1,22 +1,27 @@
-/** Landing page: the one-screen pitch, plus links into the demo. */
+/** Landing page: one line, two buttons, a live example, three steps. Shows the idea in 5 seconds. */
 import Link from "next/link";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  Lock,
+  MessageSquareText,
+  PackageCheck,
+  Share2,
+  ShieldCheck,
+} from "lucide-react";
 import { DEMO_SELLER } from "@trusttag/shared";
 import { Card } from "@/components/ui";
 import { STRINGS } from "@/lib/strings";
+import { ExampleCard } from "./example-card";
 
 const T = STRINGS.landing;
+const STROKE = 1.75;
+const STEP_ICONS = [PackageCheck, MessageSquareText, Share2];
+const TRUST_ICONS = [BadgeCheck, ShieldCheck, Lock];
 
 /** "/" */
 export default function LandingPage() {
-  const demoLinks = [
-    { href: "/demo", label: T.demoLinks.guide },
-    { href: `/s/${DEMO_SELLER.slug}`, label: T.demoLinks.trustPage },
-    { href: `/dashboard/${DEMO_SELLER.slug}`, label: T.demoLinks.dashboard },
-    { href: "/rider", label: T.demoLinks.rider },
-    { href: "/dev/sms", label: T.demoLinks.sms },
-    // A plain HTML file, not a Next.js page, so it opens with a normal link.
-    { href: "/demo-shop", label: T.demoLinks.shop, plain: true },
-  ];
+  const examplePath = `/s/${DEMO_SELLER.slug}`;
   return (
     <div className="space-y-6">
       <section className="rounded-2xl bg-primary px-6 py-8 shadow-sm sm:px-8">
@@ -33,57 +38,48 @@ export default function LandingPage() {
             {T.cta}
           </Link>
           <Link
-            href="/demo"
-            className="inline-flex rounded-xl border border-white px-5 py-3 font-bold text-white transition-colors hover:bg-white/10"
+            href={examplePath}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white px-5 py-3 font-bold text-white transition-colors hover:bg-white/10"
           >
-            {T.demoGuideCta}
+            {T.exampleCta}
+            <ArrowUpRight size={20} strokeWidth={STROKE} aria-hidden />
           </Link>
         </div>
       </section>
 
+      <ExampleCard slug={DEMO_SELLER.slug} href={examplePath} />
+
       <Card>
-        <h2 className="mb-3 text-base font-bold text-ink">
-          {T.stepsTitle}
-        </h2>
-        <ol className="grid gap-4 sm:grid-cols-3">
-          {T.steps.map((step, i) => (
-            <li key={step.title}>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-primary-tint font-bold text-primary">
-                {i + 1}
-              </span>
-              <h3 className="mt-2 font-bold text-ink">{step.title}</h3>
-              <p className="text-sm text-ink/70">{step.body}</p>
-            </li>
-          ))}
+        <h2 className="mb-4 text-base font-bold text-ink">{T.stepsTitle}</h2>
+        <ol className="grid gap-5 sm:grid-cols-3">
+          {T.steps.map((step, i) => {
+            const Icon = STEP_ICONS[i] ?? PackageCheck;
+            return (
+              <li key={step.title} className="flex items-center gap-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary-tint text-primary">
+                  <Icon size={28} strokeWidth={STROKE} aria-hidden />
+                </span>
+                <span>
+                  <span className="block font-bold text-ink">{step.title}</span>
+                  <span className="text-sm text-ink/70">{step.body}</span>
+                </span>
+              </li>
+            );
+          })}
         </ol>
       </Card>
 
-      <Card>
-        <h2 className="mb-2 text-base font-bold text-ink">
-          {T.demoTitle}
-        </h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {demoLinks.map((link) => (
-            <li key={link.href}>
-              {"plain" in link ? (
-                <a
-                  href={link.href}
-                  className="font-semibold text-primary underline-offset-2 hover:underline"
-                >
-                  {link.label} →
-                </a>
-              ) : (
-                <Link
-                  href={link.href}
-                  className="font-semibold text-primary underline-offset-2 hover:underline"
-                >
-                  {link.label} →
-                </Link>
-              )}
+      <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-semibold text-primary">
+        {T.trust.map((label, i) => {
+          const Icon = TRUST_ICONS[i] ?? BadgeCheck;
+          return (
+            <li key={label} className="inline-flex items-center gap-1.5">
+              <Icon size={20} strokeWidth={STROKE} aria-hidden />
+              {label}
             </li>
-          ))}
-        </ul>
-      </Card>
+          );
+        })}
+      </ul>
     </div>
   );
 }

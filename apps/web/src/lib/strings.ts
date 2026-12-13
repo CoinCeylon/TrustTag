@@ -13,7 +13,8 @@ export const STRINGS = {
       rider: "Rider app",
       sms: "Demo SMS",
     },
-    footer: "TrustTag · UniHack 2026 · test networks only, no real money",
+    footer: "TrustTag · 51%",
+    footerDemoGuide: "Demo guide",
   },
   common: {
     loading: "Loading…",
@@ -39,36 +40,22 @@ export const STRINGS = {
       "The server sent something we didn't expect. Please tell the TrustTag team.",
   },
   landing: {
-    title: "Reviews your buyers can actually trust",
     titlePrefix: "Reviews your buyers can ",
     titleAccent: "actually trust",
-    lead: "Screenshot reviews are easy to fake, so buyers insist on cash on delivery. TrustTag gives sellers one link with reviews that only real buyers can leave, that nobody can delete, and that anyone can check.",
+    lead: "Only real buyers can review. Nobody can delete them.",
+    cta: "Create your free trust page",
+    exampleCta: "See an example",
+    exampleLabel: "Live example",
+    exampleDeliveries: (n: number) =>
+      `${n} verified ${n === 1 ? "delivery" : "deliveries"}`,
+    exampleNoReviews: "No reviews yet",
     stepsTitle: "How it works",
     steps: [
-      {
-        title: "Ship with a partner courier",
-        body: "When the rider confirms delivery, the buyer gets an SMS with a private, one-time review link.",
-      },
-      {
-        title: "The buyer leaves one review",
-        body: "No app, no sign-up. The blockchain proves they really bought, without revealing who they are.",
-      },
-      {
-        title: "Share your trust page",
-        body: "Post one link on Facebook, Instagram and WhatsApp. Nobody can edit or delete a review, not even us.",
-      },
+      { title: "Deliver an order", body: "Courier or by hand" },
+      { title: "Buyer gets a link", body: "One tap to review" },
+      { title: "Share your reviews", body: "One link for WhatsApp & Facebook" },
     ],
-    cta: "Create your trust page",
-    demoGuideCta: "Open the demo guide",
-    demoTitle: "Demo",
-    demoLinks: {
-      guide: "Demo guide: manual and connected sellers",
-      trustPage: "Trust page of the demo seller",
-      dashboard: "Seller dashboard",
-      rider: "Rider app (courier)",
-      sms: "Demo phone inbox (SMS)",
-      shop: "Sample shop with the widget",
-    },
+    trust: ["Real buyers only", "Anonymous", "Can't be deleted"],
   },
   signup: {
     title: "Create your trust page",

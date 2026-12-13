@@ -100,7 +100,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <footer
         className={`mx-auto ${widthClass} px-4 pb-10 text-center text-xs text-ink/70`}
       >
-        {STRINGS.app.footer}
+        {STRINGS.app.footer} ·{" "}
+        <Link
+          href="/demo"
+          className="font-semibold text-primary underline-offset-2 hover:underline"
+        >
+          {STRINGS.app.footerDemoGuide}
+        </Link>
       </footer>
     </>
   );
