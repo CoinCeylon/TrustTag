@@ -8,15 +8,61 @@ The only way the rest of the app talks to Midnight. Wraps P1's compiled contract
 
 Exactly as in `docs/INTERFACES.md` §4. Three entry points:
 
-| Import                                                                                 | Runs in | Needs a secret?          | Used by                              |
-| -------------------------------------------------------------------------------------- | ------- | ------------------------ | ------------------------------------ |
-| `@trusttag/midnight-client` → `createMidnightReader(env)`                              | Node    | No                       | P4 (server), P3 (optional anchor)    |
-| `@trusttag/midnight-client` → `createMidnightClient(env)`                              | Node    | `MIDNIGHT_OPERATOR_SEED` | P4 (server) only                     |
-| `@trusttag/midnight-client/browser` → `submitReview`, `readSellerState`, `readReviews` | Browser | No                       | P5 (review page), P3 (Verify button) |
+| Import                                                                    | Runs in | Needs a secret?          | Used by                              |
+| ------------------------------------------------------------------------- | ------- | ------------------------ | ------------------------------------ |
+| `@trusttag/midnight-client` → `createMidnightReader(env)`                 | Node    | No                       | P4 (server), P3 (optional anchor)    |
+| `@trusttag/midnight-client` → `createMidnightClient(env)`                 | Node    | `MIDNIGHT_OPERATOR_SEED` | P4 (server) only                     |
+| `@trusttag/midnight-client/browser` → `submitReview`, `readSellerOnChain` | Browser | No                       | P5 (review page), P3 (Verify button) |
 
-Mode: server-side factories read `USE_MOCK_MIDNIGHT`; the browser entry reads `NEXT_PUBLIC_USE_MOCK_MIDNIGHT` (browsers can't see server env vars) and `NEXT_PUBLIC_API_URL` for the mock routes.
+`readSellerOnChain` is the INTERFACES v1.1 name (P5's `p5/interfaces-v1.1`), already used by P3's `<VerifyPanel>`. Its result type `OnChainSellerVerificationData` is exported from both entry points until it lands in `@trusttag/shared`.
+
+Mode: server-side factories read `USE_MOCK_MIDNIGHT`; the browser entry reads `NEXT_PUBLIC_USE_MOCK_MIDNIGHT` (browsers can't see server env vars) and `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`).
 
 **Decision 004 = option C** (`docs/DECISIONS.md`): in both mock and real mode, browser `submitReview` sends the pass to `POST /api/midnight/submit-review`. The server proves the review and pays the fee with the operator wallet, then forgets the secret. The browser never needs a wallet or a proof server.
+
+## Using it
+
+**Server (P4).** Create the client once and reuse it. In mock mode, every client and reader in the process shares one in-memory ledger.
+
+```ts
+import { createMidnightClient } from "@trusttag/midnight-client";
+import { ServerSubmitReviewInput } from "@trusttag/shared";
+
+const midnight = createMidnightClient(process.env); // USE_MOCK_MIDNIGHT=true for the mock
+
+// POST /api/midnight/submit-review: validate, forward, never log or store the body.
+const result = await midnight.submitReviewServerSide(
+  ServerSubmitReviewInput.parse(req.body),
+);
+
+// GET /api/midnight/sellers/:sellerKey (mock mode only, INTERFACES v1.1 §6):
+const sellerKey = req.params.sellerKey;
+const data = {
+  state: await midnight.getSellerState(sellerKey),
+  reviewHashes: (await midnight.listReviews())
+    .filter((r) => r.sellerKey === sellerKey)
+    .map((r) => r.reviewHash),
+  network: "mock",
+  contractAddress: midnight.contractAddress,
+};
+```
+
+**Browser (P5, P3).**
+
+```ts
+import {
+  submitReview,
+  readSellerOnChain,
+} from "@trusttag/midnight-client/browser";
+
+const result = await submitReview(
+  { sellerKey, secret, rating, reviewHash },
+  setStage,
+);
+// result.status: "accepted" | "already_used" | "invalid_pass" | "error"
+```
+
+Errors: factories and operator calls throw `TrustTagError` (`VALIDATION_FAILED`, `SELLER_NOT_FOUND`, `CHAIN_UNAVAILABLE`). `submitReview` and `submitReviewServerSide` never throw; problems come back as `{ status: "error", message }` in plain English.
 
 ## Folder layout
 
@@ -26,37 +72,35 @@ packages/midnight-client/
 ├── package.json              # name @trusttag/midnight-client; exports "." and "./browser"
 ├── src/
 │   ├── index.ts              # createMidnightReader, createMidnightClient, re-exports types
-│   ├── browser.ts            # submitReview, readSellerState, readReviews
-│   ├── real/
-│   │   ├── providers.ts      # Midnight.js providers: indexer, proof server, wallet
-│   │   ├── reader.ts         # real MidnightReader (indexer queries, reviewLog paging)
-│   │   ├── operator-client.ts# real MidnightClient (extends reader)
-│   │   └── browser-impl.ts   # real browser submit + reads
-│   ├── mock/
-│   │   ├── mock-ledger.ts    # in-memory ledger (lives in the server process)
-│   │   ├── mock-client.ts    # MidnightClient on the mock ledger
-│   │   ├── mock-reader.ts    # MidnightReader over HTTP: GET /api/dev/midnight-ledger
-│   │   └── mock-browser.ts   # browser functions over the server's mock routes
-│   └── hashes.ts             # computeCommitment / computeNullifier from the compiled contract
-├── test/
-│   ├── mock.test.ts          # mock behaves per INTERFACES §4
-│   └── contract-parity.test.ts  # real hashes == mock hashes for fixed inputs
+│   ├── browser.ts            # submitReview, readSellerOnChain (browser-safe)
+│   ├── types.ts              # MidnightReader, MidnightClient, MidnightReviewRecord, OnChainSellerVerificationData
+│   ├── hashes.ts             # computeCommitment / computeNullifier = the contract's pureCircuits
+│   ├── real/                 # step 3–4: providers, reader, operator client, browser reads
+│   └── mock/
+│       ├── mock-ledger.ts    # in-memory ledger, same checks and order as the contract
+│       ├── mock-client.ts    # MidnightClient on the mock ledger
+│       ├── mock-reader.ts    # MidnightReader on the mock ledger (same process)
+│       └── mock-browser.ts   # browser functions over the server routes
+├── test/                     # vitest: hashes, mock ledger, mock client/reader, factories, browser
 └── docker-compose.proof-server.yml   # used by root `pnpm proof-server`
 ```
 
-## How the mock must behave (so swapping to real changes nothing)
+## How the mock behaves (so swapping to real changes nothing)
 
-- **One mock ledger, inside the server process.** `createMidnightClient` in mock mode owns it. Everything else reaches it over HTTP: the mock reader and browser reads use `GET /api/dev/midnight-ledger`; browser `submitReview` uses `POST /api/midnight/submit-review`.
-- Same `computeCommitment` / `computeNullifier` as real (from `hashes.ts`).
-- `reviewLog` indices start at 0 and only grow, like the real contract.
+- **One mock ledger, inside the server process.** `createMidnightClient` and `createMidnightReader` in mock mode share it. The browser reaches it over HTTP: `POST /api/midnight/submit-review` and `GET /api/midnight/sellers/:sellerKey`.
+- Same `computeCommitment` / `computeNullifier` as real: both call the contract's own pure circuits (P1's test vectors pass).
+- Same checks in the same order as the contract: seller registered → rating 1–5 → pass valid → pass unused. Error messages match the contract word for word.
+- Review log indices start at 0 and only grow.
 - `ChainRef`: `mock: true`, `txId: "mock-mn-<n>"`, `explorerUrl: null`.
-- `submitReview` returns `already_used` / `invalid_pass` in the same cases as the contract, and waits ~1.5 s in the `proving` stage so the UI shows progress.
+- Browser `submitReview` waits ~1.5 s in the `proving` stage (mock only) so the UI shows progress.
 
 ## Commands
 
 ```bash
+pnpm --filter @trusttag/shared build                # once after pulling: the tests import shared's dist/
 pnpm proof-server                                   # from repo root: Docker proof server on :6300
 pnpm --filter @trusttag/midnight-client test
+pnpm --filter @trusttag/midnight-client typecheck
 pnpm --filter @trusttag/midnight-client build
 ```
 
