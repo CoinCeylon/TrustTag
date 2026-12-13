@@ -25,6 +25,11 @@ import {
   type Hex32,
   type Order,
 } from "@trusttag/shared";
+import type {
+  Delivery as DeliveryRow,
+  Order as OrderRow,
+  Seller as SellerRow,
+} from "@prisma/client";
 import { chainCall, type MidnightClient } from "../chains.js";
 import type { PrismaClient } from "../db.js";
 import type { Logger } from "../logger.js";
@@ -151,6 +156,26 @@ export async function confirmDelivery(
       "This order was already delivered.",
     );
   }
+  return deliverOrder(deps, order, input.courierId);
+}
+
+/** An order row loaded with its full seller, ready for deliverOrder. */
+export type DeliverableOrder = OrderRow & {
+  seller: SellerRow;
+  delivery: DeliveryRow | null;
+};
+
+/**
+ * Delivers a checked, still-'created' order: commitment on Midnight, save, SMS, forget the
+ * secret. Shared by the rider route and (later) courier webhooks. Without `deliveredAt`, the
+ * delivery is stamped when it is saved, as before.
+ */
+export async function deliverOrder(
+  deps: RelayDeps,
+  order: DeliverableOrder,
+  courierId: string,
+  deliveredAt?: Date,
+): Promise<ConfirmDeliveryResponse> {
   const sellerKey = order.seller.sellerKey;
   if (inFlight.has(sellerKey)) {
     throw new TrustTagError(
@@ -169,8 +194,8 @@ export async function confirmDelivery(
         data: {
           orderId: order.id,
           orderHash: hashOrder(order.id, order.seller.slug),
-          courierId: input.courierId,
-          deliveredAt: new Date(),
+          courierId,
+          deliveredAt: deliveredAt ?? new Date(),
           midnightTxId: ref?.txId ?? null,
           midnightExplorerUrl: ref?.explorerUrl ?? null,
           midnightMock: ref?.mock ?? null,

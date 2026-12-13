@@ -37,10 +37,15 @@ model Order {
   deliveryAddress String
   /// 'created' | 'delivered' | 'reviewed' (OrderStatus in @trusttag/shared)
   status          String    @default("created")
+  /// The shop's own order number, when the order came from a shop's system (webhook). Server-only.
+  externalOrderId String?
+  /// Where the order came from: 'dashboard' | 'webhook'. Server-only.
+  source          String    @default("dashboard")
   createdAt       DateTime  @default(now())
   delivery        Delivery?
 
   @@index([sellerId, createdAt])
+  @@unique([sellerId, externalOrderId])
 }
 
 /// One per delivered order. Cardano fields are absent: always null in interfaces v1.1.

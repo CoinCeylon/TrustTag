@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildReviewLink,
   CreateReviewInput,
+  DeliveryEvent,
+  OrderEvent,
   hashOrder,
   hashReview,
   isHex32,
@@ -180,5 +182,47 @@ describe("v1.1 additions", () => {
       reviews: [{ ...snapshot.reviews[0], rating: 6 }],
     };
     expect(MidnightLedgerSnapshot.safeParse(badRating).success).toBe(false);
+  });
+});
+
+describe("v1.2 webhook schemas", () => {
+  const order = {
+    sellerSlug: "nimmis-batiks",
+    item: "Batik saree",
+    priceLkr: 6500,
+    buyerPhone: "0771234567",
+    deliveryAddress: "12 Temple Road, Kandy",
+  };
+
+  it("OrderEvent is CreateOrderInput plus the shop's order number", () => {
+    expect(
+      OrderEvent.safeParse({ ...order, externalOrderId: "SHOP-1001" }).success,
+    ).toBe(true);
+    expect(OrderEvent.safeParse(order).success).toBe(false);
+    expect(
+      OrderEvent.safeParse({ ...order, externalOrderId: "x".repeat(65) })
+        .success,
+    ).toBe(false);
+  });
+
+  it("DeliveryEvent needs a known courier; deliveredAt is optional ISO", () => {
+    const event = {
+      sellerSlug: "nimmis-batiks",
+      externalOrderId: "SHOP-1001",
+      courierId: "mock-courier-1",
+    };
+    expect(DeliveryEvent.safeParse(event).success).toBe(true);
+    expect(
+      DeliveryEvent.safeParse({
+        ...event,
+        deliveredAt: "2026-12-13T08:30:00.000Z",
+      }).success,
+    ).toBe(true);
+    expect(
+      DeliveryEvent.safeParse({ ...event, deliveredAt: "yesterday" }).success,
+    ).toBe(false);
+    expect(
+      DeliveryEvent.safeParse({ ...event, courierId: "fake" }).success,
+    ).toBe(false);
   });
 });
