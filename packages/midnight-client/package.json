@@ -19,7 +19,8 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "check:preview": "tsc -p tsconfig.json && node dist/cli/check-preview.js"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.22.0",
