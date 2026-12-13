@@ -293,25 +293,3 @@ TrustTag/
 ├── Dockerfile                    # Multi-stage Node 22 build (optional Compact key compile)
 └── docker-compose.yml            # Mock default, plus optional `real` and `anchor` profiles
 ```
-
----
-
-## Team Roles
-
-| Role | Focus | Owned Folders |
-| --- | --- | --- |
-| **P1** | Midnight Contract Lead | `contracts/midnight` |
-| **P2** | Privacy Flow Lead | `packages/midnight-client`, web proof step |
-| **P3** | Trust & Verification Lead | Web `VerifyPanel`, `packages/anchor-core`, `apps/anchor`, `apps/web/src/optional` |
-| **P4** | Server & Integration Lead | `apps/server`, root config, CI |
-| **P5** | Product, Frontend & Shared Contracts | `packages/shared`, `docs/`, rest of `apps/web` |
-
----
-
-## Documentation
-
-- [`docs/INTERFACES.md`](docs/INTERFACES.md) — shared types, hash helpers, API routes, and env vars
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — data flow and privacy boundaries
-- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — 3-minute live demo walkthrough
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) — technical decisions log
-- [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md) — repository rules for AI coding assistants
