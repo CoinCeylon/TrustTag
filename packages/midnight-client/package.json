@@ -22,9 +22,13 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@trusttag/shared": "workspace:*"
+    "@noble/hashes": "^1.8.2",
+    "@trusttag/midnight-contract": "workspace:*",
+    "@trusttag/shared": "workspace:*",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
   }
