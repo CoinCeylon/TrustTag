@@ -21,7 +21,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
     "check:preview": "tsc -p tsconfig.json && node dist/cli/check-preview.js",
-    "smoke:preview": "tsc -p tsconfig.json && node dist/cli/smoke-preview.js"
+    "smoke:preview": "tsc -p tsconfig.json && node dist/cli/smoke-preview.js",
+    "wallet:sync": "tsc -p tsconfig.json && node dist/cli/wallet-sync.js",
+    "bench:preview": "tsc -p tsconfig.json && node dist/cli/bench-preview.js"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.22.0",
