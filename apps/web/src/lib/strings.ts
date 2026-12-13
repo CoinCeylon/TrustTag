@@ -63,7 +63,7 @@ export const STRINGS = {
         body: "Screenshots are easy to fake, so buyers hesitate to pay in advance and insist on cash on delivery.",
       },
       {
-        title: "Verifiable reviews",
+        title: "TrustTag Verified",
         body: "Only buyers with a confirmed delivery can leave a review. Reviews remain anonymous, cannot be deleted, and can be independently verified.",
       },
     ],
