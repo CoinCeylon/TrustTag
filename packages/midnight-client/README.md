@@ -16,6 +16,8 @@ Exactly as in `docs/INTERFACES.md` §4. Three entry points:
 
 Mode: server-side factories read `USE_MOCK_MIDNIGHT`; the browser entry reads `NEXT_PUBLIC_USE_MOCK_MIDNIGHT` (browsers can't see server env vars) and `NEXT_PUBLIC_API_URL` for the mock routes.
 
+**Decision 004 = option C** (`docs/DECISIONS.md`): in both mock and real mode, browser `submitReview` sends the pass to `POST /api/midnight/submit-review`. The server proves the review and pays the fee with the operator wallet, then forgets the secret. The browser never needs a wallet or a proof server.
+
 ## Folder layout
 
 ```
