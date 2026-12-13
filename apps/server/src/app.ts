@@ -14,6 +14,7 @@ import type { Logger } from "./logger.js";
 import { courierRouter } from "./routes/courier.js";
 import { devSmsRouter } from "./routes/dev-sms.js";
 import { healthRouter } from "./routes/health.js";
+import { integrationsRouter } from "./routes/integrations.js";
 import { midnightRouter } from "./routes/midnight.js";
 import { ordersRouter } from "./routes/orders.js";
 import { reviewsRouter } from "./routes/reviews.js";
@@ -57,7 +58,9 @@ export function createApp(deps: AppDeps): Express {
   api.use(healthRouter(deps.midnight.mode));
   api.use(sellersRouter(deps));
   api.use(ordersRouter(deps));
-  api.use(courierRouter({ ...deps, sms, webBaseUrl: deps.env.WEB_BASE_URL }));
+  const relayDeps = { ...deps, sms, webBaseUrl: deps.env.WEB_BASE_URL };
+  api.use(courierRouter(relayDeps));
+  api.use(integrationsRouter(relayDeps));
   api.use(devSmsRouter(sms));
   api.use(midnightRouter(deps));
   api.use(reviewsRouter(deps));

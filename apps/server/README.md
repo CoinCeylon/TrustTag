@@ -75,6 +75,22 @@ const { items } = await res.json(); // each item has rating, text, createdAt and
 
 There are two other ways to show reviews without writing any code. The website widget is one line: `<script src="https://<trusttag-web>/widget.js" data-seller="nimmis-batiks" async></script>`. The badge is an image: `<img src="https://<trusttag>/api/sellers/nimmis-batiks/badge.svg">`.
 
+**Webhooks: orders and deliveries arrive by themselves (v1.2).** A shop's system and a courier's system can push events instead of anyone typing in the dashboard or the rider page. Both are safe to retry: a repeat never makes a second order, commitment or SMS.
+
+```sh
+# The shop: a new order (201 created; 200 + the same order if sent again)
+curl -X POST http://localhost:4000/api/integrations/orders -H "content-type: application/json" \
+  -d '{"sellerSlug":"nimmis-batiks","externalOrderId":"SHOP-1001","item":"Batik saree","priceLkr":6500,"buyerPhone":"0771234567","deliveryAddress":"12 Temple Road, Kandy"}'
+
+# The courier: delivered (same relay as /courier/deliveries; a repeat gives 200 with sms: null)
+curl -X POST http://localhost:4000/api/integrations/delivery-events -H "content-type: application/json" \
+  -d '{"sellerSlug":"nimmis-batiks","externalOrderId":"SHOP-1001","courierId":"mock-courier-1"}'
+```
+
+The order is matched by seller + the shop's own order number (`externalOrderId`). `deliveredAt` (ISO) is optional. There's no auth, like `POST /orders` (hackathon simplification). Production would add a per-seller signing key.
+
+**Pitch simulator.** `pnpm --filter @trusttag/server webhook:demo -- --seller <slug>` plays the shop (the order appears on the dashboard), waits for Enter, then plays the courier (Midnight commitment + demo SMS). Add `--yes` to skip the pause and `--api <url>` for another server. It never prints the review pass secret: tap the link in `/dev/sms`.
+
 ## Important behaviour
 
 - **The review pass secret never touches the database or the logger.** It lives in memory in `relay.ts` only until the SMS is sent, and in the mock SMS inbox (memory) when `MOCK_SMS=true`. If `addCommitment` fails or times out, the secret is kept in memory for that one order with the seller's delivery count from before the call: on the rider's retry, a higher count means the commitment landed, so the delivery finishes with the same secret instead of counting twice (PR #28 review, point 2).

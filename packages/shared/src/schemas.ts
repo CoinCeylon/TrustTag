@@ -204,6 +204,24 @@ export const ConfirmDeliveryInput = z.object({
 });
 export type ConfirmDeliveryInput = z.infer<typeof ConfirmDeliveryInput>;
 
+/** The shop's own order number (v1.2 webhooks). */
+export const ExternalOrderId = z.string().trim().min(1).max(64);
+
+/** v1.2: a shop's system pushes a new order (POST /integrations/orders). */
+export const OrderEvent = CreateOrderInput.extend({
+  externalOrderId: ExternalOrderId,
+});
+export type OrderEvent = z.infer<typeof OrderEvent>;
+
+/** v1.2: a courier's system says a parcel was delivered (POST /integrations/delivery-events). */
+export const DeliveryEvent = z.object({
+  sellerSlug: Slug,
+  externalOrderId: ExternalOrderId,
+  courierId: CourierIdSchema,
+  deliveredAt: IsoDate.optional(),
+});
+export type DeliveryEvent = z.infer<typeof DeliveryEvent>;
+
 export const CreateReviewInput = z.object({
   sellerSlug: Slug,
   rating: Rating,

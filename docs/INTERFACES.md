@@ -1,6 +1,6 @@
 # TrustTag interfaces (the contract between all parts)
 
-**Owner: P5.** Version: **v1.1** (v1 frozen at Sync 1; v1.1 changes are listed in §11). Changes only through the process in `TEAM_WORKFLOW.md` § Interface changes.
+**Owner: P5.** Version: **v1.2** (v1 frozen at Sync 1; v1.1 and v1.2 changes are listed in §11). Changes only through the process in `TEAM_WORKFLOW.md` § Interface changes.
 
 Everything one person calls from another person's part is defined here. If it isn't here, it doesn't exist yet: ask, don't invent.
 
@@ -353,6 +353,10 @@ All bodies are JSON. Request and response bodies are validated with the zod sche
 | GET    | `/dev/sms`                                | → `MockSms[]` (only when `MOCK_SMS=true`, else 404)                                                                                                                                                                              | web: demo SMS inbox                                           |
 | POST   | `/midnight/submit-review`                 | `ServerSubmitReviewInput {sellerKey, secret, rating, reviewHash}` → `SubmitReviewResult`. Calls `midnight.submitReviewServerSide`. Never stores or logs the body                                                                 | midnight-client/browser only (see §4b)                        |
 | GET    | `/dev/midnight-ledger`                    | → `MidnightLedgerSnapshot { reviews: MidnightReviewRecord[], sellers: { sellerKey, state: MidnightSellerState }[] }`: the whole **mock** Midnight ledger. Only when `USE_MOCK_MIDNIGHT=true`, else 404 (like `/dev/sms`). _v1.1_ | midnight-client mock reader and browser reads only (§4a, §4c) |
+| POST   | `/integrations/orders`                    | `OrderEvent {sellerSlug, item, priceLkr, buyerPhone, deliveryAddress, externalOrderId}` → `Order`: 201 when created, 200 with the same order when the same `externalOrderId` comes again. _v1.2_ | shops' systems (webhook) |
+| POST   | `/integrations/delivery-events`           | `DeliveryEvent {sellerSlug, externalOrderId, courierId, deliveredAt?}` → `{ order: Order, sms: MockSms \| null }`. Same steps as `/courier/deliveries`; an already-delivered order gives 200 with `sms: null` and nothing new. _v1.2_ | couriers' systems (webhook) |
+
+**Webhooks (v1.2).** No auth, like `POST /orders` (hackathon simplification; production adds a per-seller signing key). Errors use existing codes: `SELLER_NOT_FOUND`, `ORDER_NOT_FOUND` (no order with that `externalOrderId`), `UNKNOWN_COURIER`, `ORDER_NOT_DELIVERABLE`, `CHAIN_UNAVAILABLE`.
 
 **What `POST /courier/deliveries` does, in order:**
 
@@ -494,6 +498,7 @@ The anchor's own settings (`CARDANO_ANCHOR_MNEMONIC`, `ANCHOR_PORT`, `ANCHOR_INT
 | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | v1      | Sync 1     | First frozen version                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | all five                                          |
 | v1.1    | 2026-12-13 | `Review.nullifier`; `createMidnightReader` / `MidnightReader` / `MidnightReviewRecord` (§4a, #26); browser reads `readSellerState`, `readReviews`, `readSellerOnChain` + `OnChainSellerVerificationData` (§4c); mock-only `GET /dev/midnight-ledger` + `MidnightLedgerSnapshot` (#26); `<ProofStep stage result>` props; Preview URLs and operator-seed note in §9 (#14); Midnight network = Preview; Cardano client marked not built (fields stay, always null); anchor env vars, port and label (§12) | P5 (deadline-day change; posted in `#interfaces`) |
+| v1.2    | 2026-12-13 | Webhooks: `OrderEvent`, `DeliveryEvent`, `ExternalOrderId` schemas; `POST /integrations/orders` and `POST /integrations/delivery-events` (§6). Additive only; nothing renamed | P4, with the user's go-ahead (post in `#interfaces`) |
 
 ---
 
