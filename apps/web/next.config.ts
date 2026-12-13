@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   // Monorepo: let Next.js follow workspace packages outside apps/web.
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
+  // Don't let `next dev` write its own AGENTS.md: the repo's AI rules live in the root CLAUDE.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;
