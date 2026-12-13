@@ -11,6 +11,7 @@ import {
   type MidnightLedgerSnapshot,
 } from "@trusttag/shared";
 import { chainCall, type MidnightClient } from "../chains.js";
+import { WRITE_TIMEOUT_MS } from "../services/relay.js";
 import type { PrismaClient } from "../db.js";
 import type { Logger } from "../logger.js";
 import { asyncHandler } from "./async-handler.js";
@@ -33,7 +34,7 @@ export function midnightRouter(deps: {
         () => deps.midnight.submitReviewServerSide(input),
         {
           logger: deps.logger,
-          timeoutMs: deps.chainTimeoutMs,
+          timeoutMs: deps.chainTimeoutMs ?? WRITE_TIMEOUT_MS,
         },
       );
       res.json(result);
