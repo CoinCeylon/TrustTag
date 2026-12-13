@@ -29,7 +29,7 @@ export class TrustTagError extends Error {
 
   constructor(code: ErrorCode, message: string) {
     super(message);
-    this.name = 'TrustTagError';
+    this.name = "TrustTagError";
     this.code = code;
     this.httpStatus = ERROR_CODES[code];
   }

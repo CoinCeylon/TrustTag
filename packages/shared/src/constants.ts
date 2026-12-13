@@ -6,8 +6,10 @@ export const PORTS = { web: 3000, server: 4000, proofServer: 6300 } as const;
 export const CARDANO_METADATA_LABEL = 7373;
 
 /** Couriers whose deliveries count as verified. */
-export const COURIERS = [{ id: 'mock-courier-1', name: 'Lanka Express (demo)' }] as const;
-export type CourierId = (typeof COURIERS)[number]['id'];
+export const COURIERS = [
+  { id: "mock-courier-1", name: "Lanka Express (demo)" },
+] as const;
+export type CourierId = (typeof COURIERS)[number]["id"];
 
 export const LIMITS = {
   reviewTextMin: 1,
@@ -22,7 +24,10 @@ export const LIMITS = {
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const DEMO_SELLER = { slug: 'nimmis-batiks', name: "Nimmi's Batiks" } as const;
+export const DEMO_SELLER = {
+  slug: "nimmis-batiks",
+  name: "Nimmi's Batiks",
+} as const;
 
 /** Fraud flag thresholds used by the server. */
 export const FRAUD_THRESHOLDS = {

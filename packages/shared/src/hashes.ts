@@ -2,8 +2,8 @@
  * Hash and ID helpers. See docs/INTERFACES.md §1 and §3.
  * Nobody re-implements these. Commitment and nullifier hashes live in @trusttag/midnight-client.
  */
-import { sha256 } from '@noble/hashes/sha2';
-import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils';
+import { sha256 } from "@noble/hashes/sha2";
+import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils";
 
 /** 64 lowercase hex characters (32 bytes), no 0x prefix. */
 export type Hex32 = string;
@@ -35,22 +35,34 @@ export function hashOrder(orderId: string, sellerSlug: string): Hex32 {
 }
 
 /** Review fingerprint stored on both chains: sha256(sellerSlug|rating|trimmed text). */
-export function hashReview(input: { sellerSlug: string; rating: number; text: string }): Hex32 {
+export function hashReview(input: {
+  sellerSlug: string;
+  rating: number;
+  text: string;
+}): Hex32 {
   return sha256Hex(`${input.sellerSlug}|${input.rating}|${input.text.trim()}`);
 }
 
 /** Builds the buyer's review link. The secret goes after '#', so browsers never send it to a server. */
-export function buildReviewLink(webBaseUrl: string, sellerSlug: string, secret: Hex32): string {
-  const base = webBaseUrl.replace(/\/+$/, '');
+export function buildReviewLink(
+  webBaseUrl: string,
+  sellerSlug: string,
+  secret: Hex32,
+): string {
+  const base = webBaseUrl.replace(/\/+$/, "");
   return `${base}/r/${encodeURIComponent(sellerSlug)}#pass=${secret}`;
 }
 
 /** Reads the seller slug and secret from a review link. Returns null if the link is not valid. */
-export function parseReviewLink(url: string): { sellerSlug: string; secret: Hex32 } | null {
+export function parseReviewLink(
+  url: string,
+): { sellerSlug: string; secret: Hex32 } | null {
   try {
     const parsed = new URL(url);
     const match = parsed.pathname.match(/^\/r\/([^/]+)\/?$/);
-    const secret = new URLSearchParams(parsed.hash.replace(/^#/, '')).get('pass');
+    const secret = new URLSearchParams(parsed.hash.replace(/^#/, "")).get(
+      "pass",
+    );
     if (!match?.[1] || !secret || !isHex32(secret)) return null;
     return { sellerSlug: decodeURIComponent(match[1]), secret };
   } catch {

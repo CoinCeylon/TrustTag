@@ -2,18 +2,30 @@
  * zod schemas for every shared object and request body. Types are inferred from them.
  * See docs/INTERFACES.md §2 and §6. Changing anything here is an interface change.
  */
-import { z } from 'zod';
-import { COURIERS, LIMITS, SLUG_PATTERN } from './constants.js';
+import { z } from "zod";
+import { COURIERS, LIMITS, SLUG_PATTERN } from "./constants.js";
 
-export const Hex32Schema = z.string().regex(/^[0-9a-f]{64}$/, 'Expected 64 lowercase hex characters');
+export const Hex32Schema = z
+  .string()
+  .regex(/^[0-9a-f]{64}$/, "Expected 64 lowercase hex characters");
 export const IsoDate = z.string().datetime();
-export const Slug = z.string().min(LIMITS.slugMin).max(LIMITS.slugMax).regex(SLUG_PATTERN);
-export const Rating = z.number().int().min(LIMITS.ratingMin).max(LIMITS.ratingMax);
-export const CourierIdSchema = z.enum(COURIERS.map((c) => c.id) as [string, ...string[]]);
+export const Slug = z
+  .string()
+  .min(LIMITS.slugMin)
+  .max(LIMITS.slugMax)
+  .regex(SLUG_PATTERN);
+export const Rating = z
+  .number()
+  .int()
+  .min(LIMITS.ratingMin)
+  .max(LIMITS.ratingMax);
+export const CourierIdSchema = z.enum(
+  COURIERS.map((c) => c.id) as [string, ...string[]],
+);
 
 // ---------- Shared objects (§2) ----------
 
-export const ChainName = z.enum(['midnight', 'cardano']);
+export const ChainName = z.enum(["midnight", "cardano"]);
 
 export const ChainRef = z.object({
   chain: ChainName,
@@ -33,7 +45,7 @@ export const Seller = z.object({
 });
 export type Seller = z.infer<typeof Seller>;
 
-export const OrderStatus = z.enum(['created', 'delivered', 'reviewed']);
+export const OrderStatus = z.enum(["created", "delivered", "reviewed"]);
 export type OrderStatus = z.infer<typeof OrderStatus>;
 
 export const DeliveryRecord = z.object({
@@ -64,6 +76,8 @@ export const Review = z.object({
   rating: Rating,
   text: z.string().min(LIMITS.reviewTextMin).max(LIMITS.reviewTextMax),
   reviewHash: Hex32Schema,
+  /** One-time stamp from the Midnight proof. Public on the ledger, not linkable to a buyer. Added in v1.1. */
+  nullifier: Hex32Schema,
   createdAt: IsoDate,
   verifiedPurchase: z.literal(true),
   midnight: ChainRef,
@@ -73,7 +87,7 @@ export const Review = z.object({
 export type Review = z.infer<typeof Review>;
 
 export const FraudFlag = z.object({
-  code: z.enum(['REPEATED_ADDRESS', 'REPEATED_PHONE', 'BURST_OF_ORDERS']),
+  code: z.enum(["REPEATED_ADDRESS", "REPEATED_PHONE", "BURST_OF_ORDERS"]),
   message: z.string(),
   count: z.number().int().nonnegative(),
 });
@@ -87,10 +101,12 @@ export const TrustSummary = z.object({
   verifiedDeliveryCount: z.number().int().nonnegative(),
   activeSince: IsoDate,
   flags: z.array(FraudFlag),
-  badge: z.object({ assetId: z.string(), explorerUrl: z.string().url().nullable() }).nullable(),
+  badge: z
+    .object({ assetId: z.string(), explorerUrl: z.string().url().nullable() })
+    .nullable(),
   sources: z.object({
-    midnight: z.enum(['live', 'mock']),
-    cardano: z.enum(['live', 'mock', 'disabled']),
+    midnight: z.enum(["live", "mock"]),
+    cardano: z.enum(["live", "mock", "disabled"]),
   }),
 });
 export type TrustSummary = z.infer<typeof TrustSummary>;
@@ -104,15 +120,24 @@ export const MockSms = z.object({
 });
 export type MockSms = z.infer<typeof MockSms>;
 
-export const SubmitReviewResult = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('accepted'), nullifier: Hex32Schema, midnight: ChainRef }),
-  z.object({ status: z.literal('already_used') }),
-  z.object({ status: z.literal('invalid_pass') }),
-  z.object({ status: z.literal('error'), message: z.string() }),
+export const SubmitReviewResult = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("accepted"),
+    nullifier: Hex32Schema,
+    midnight: ChainRef,
+  }),
+  z.object({ status: z.literal("already_used") }),
+  z.object({ status: z.literal("invalid_pass") }),
+  z.object({ status: z.literal("error"), message: z.string() }),
 ]);
 export type SubmitReviewResult = z.infer<typeof SubmitReviewResult>;
 
-export const SubmitStage = z.enum(['preparing', 'proving', 'submitting', 'confirming']);
+export const SubmitStage = z.enum([
+  "preparing",
+  "proving",
+  "submitting",
+  "confirming",
+]);
 export type SubmitStage = z.infer<typeof SubmitStage>;
 
 export const MidnightSellerState = z.object({
@@ -122,6 +147,38 @@ export const MidnightSellerState = z.object({
   ratingSum: z.number().int().nonnegative(),
 });
 export type MidnightSellerState = z.infer<typeof MidnightSellerState>;
+
+/** What the browser reads straight from Midnight for "Verify independently" (§4b, added in v1.1). */
+export const OnChainSellerVerificationData = z.object({
+  state: MidnightSellerState,
+  /** reviewHashes recorded on Midnight for this seller, if the reader can list them. */
+  reviewHashes: z.array(Hex32Schema).optional(),
+  blockHeight: z.number().int().nonnegative().optional(),
+  network: z.string().optional(),
+  contractAddress: z.string().optional(),
+});
+export type OnChainSellerVerificationData = z.infer<
+  typeof OnChainSellerVerificationData
+>;
+
+/** One review as stored on the Midnight public ledger, in ledger order (index from 0). v1.1. */
+export const MidnightReviewRecord = z.object({
+  index: z.number().int().nonnegative(),
+  sellerKey: Hex32Schema,
+  nullifier: Hex32Schema,
+  reviewHash: Hex32Schema,
+  rating: Rating,
+});
+export type MidnightReviewRecord = z.infer<typeof MidnightReviewRecord>;
+
+/** Body of GET /api/dev/midnight-ledger (mock mode only): the whole mock ledger. v1.1. */
+export const MidnightLedgerSnapshot = z.object({
+  reviews: z.array(MidnightReviewRecord),
+  sellers: z.array(
+    z.object({ sellerKey: Hex32Schema, state: MidnightSellerState }),
+  ),
+});
+export type MidnightLedgerSnapshot = z.infer<typeof MidnightLedgerSnapshot>;
 
 // ---------- Request bodies (§6) ----------
 
@@ -173,8 +230,8 @@ export type ServerSubmitReviewInput = z.infer<typeof ServerSubmitReviewInput>;
 
 export const HealthResponse = z.object({
   ok: z.boolean(),
-  midnight: z.enum(['real', 'mock']),
-  cardano: z.enum(['real', 'mock', 'disabled']),
+  midnight: z.enum(["real", "mock"]),
+  cardano: z.enum(["real", "mock", "disabled"]),
 });
 export type HealthResponse = z.infer<typeof HealthResponse>;
 
