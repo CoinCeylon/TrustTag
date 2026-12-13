@@ -120,10 +120,14 @@ describe("real MidnightClient: operator writes", () => {
       connect,
       logError: () => undefined,
     });
-    await expect(flaky.registerSeller(SELLER)).rejects.toMatchObject({
+    await expect(
+      flaky.addCommitment(SELLER, "c1".repeat(32)),
+    ).rejects.toMatchObject({
       code: "CHAIN_UNAVAILABLE",
     });
-    expect((await flaky.registerSeller(SELLER)).txId).toBe("tx-register");
+    expect((await flaky.addCommitment(SELLER, "c1".repeat(32))).txId).toBe(
+      "tx-commit",
+    );
   });
 
   it("rejects malformed keys before touching the chain", async () => {
@@ -230,5 +234,123 @@ describe("real MidnightClient: submitReviewServerSide (Decision 004 = C)", () =>
     expect(malformed.status).toBe("error");
     expect(JSON.stringify(malformed)).not.toContain("secret-value");
     expect(connect).not.toHaveBeenCalled();
+  });
+});
+
+describe("real MidnightClient: time limits, retries, early start", () => {
+  const FAST = { readyTimeoutMs: 50, callTimeoutMs: 50, retryDelaysMs: [1, 1] };
+  const never = () => new Promise<never>(() => undefined);
+
+  it("starts the wallet straight away when startNow is set", async () => {
+    const connect = vi.fn(async () => fakeCalls());
+    createRealMidnightClient({
+      reader: fakeReader(),
+      connect,
+      logError: () => undefined,
+      startNow: true,
+    });
+    expect(connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up before sending anything if the wallet isn't ready in time", async () => {
+    const calls = fakeCalls();
+    let finishStart: (c: ContractCalls) => void = () => undefined;
+    const connect = () => new Promise<ContractCalls>((r) => (finishStart = r));
+    const client = createRealMidnightClient({
+      reader: fakeReader(),
+      connect,
+      logError: () => undefined,
+      timing: FAST,
+    });
+    await expect(client.addCommitment(SELLER, "c1".repeat(32))).rejects.toThrow(
+      /still starting up/,
+    );
+    finishStart(calls);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls.addCommitment).not.toHaveBeenCalled(); // the dropped write never runs later
+    expect((await client.addCommitment(SELLER, "c1".repeat(32))).txId).toBe(
+      "tx-commit",
+    );
+  });
+
+  it("says a slow transaction may still land, and keeps later writes waiting for it", async () => {
+    let finish: (id: string) => void = () => undefined;
+    const order: string[] = [];
+    const calls = fakeCalls({
+      addCommitment: () => new Promise<string>((r) => (finish = r)),
+      registerSeller: async () => {
+        order.push("register");
+        return "tx-register";
+      },
+    });
+    const client = createRealMidnightClient({
+      reader: fakeReader(),
+      connect: async () => calls,
+      logError: () => undefined,
+      timing: { ...FAST, readyTimeoutMs: 5_000 },
+    });
+    await expect(client.addCommitment(SELLER, "c1".repeat(32))).rejects.toThrow(
+      /may still go through/,
+    );
+    const next = client.registerSeller(SELLER);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(order).toEqual([]); // still waiting for the slow transaction
+    finish("tx-late");
+    expect((await next).txId).toBe("tx-register");
+
+    const slowReview = createRealMidnightClient({
+      reader: fakeReader(),
+      connect: async () => fakeCalls({ submitReview: never }),
+      logError: () => undefined,
+      timing: FAST,
+    });
+    const result = await slowReview.submitReviewServerSide({
+      sellerKey: SELLER,
+      secret: newReviewPassSecret(),
+      rating: 5,
+      reviewHash: HASH,
+    });
+    expect(result).toEqual({
+      status: "error",
+      message: expect.stringMatching(/may still go through/),
+    });
+  });
+
+  it("retries registerSeller (harmless to repeat) but not other writes or an operator refusal", async () => {
+    const register = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("socket hang up"))
+      .mockRejectedValueOnce(new Error("socket hang up"))
+      .mockResolvedValue("tx-register");
+    const addCommitment = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(new Error("socket hang up"));
+    const client = createRealMidnightClient({
+      reader: fakeReader(),
+      connect: async () =>
+        fakeCalls({ registerSeller: register, addCommitment }),
+      logError: () => undefined,
+      timing: FAST,
+    });
+    expect((await client.registerSeller(SELLER)).txId).toBe("tx-register");
+    expect(register).toHaveBeenCalledTimes(3);
+    await expect(client.addCommitment(SELLER, "c1".repeat(32))).rejects.toThrow(
+      /try again/,
+    );
+    expect(addCommitment).toHaveBeenCalledTimes(1);
+
+    const refused = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValue(new Error("Only the operator can do this"));
+    const notOperator = createRealMidnightClient({
+      reader: fakeReader(),
+      connect: async () => fakeCalls({ registerSeller: refused }),
+      logError: () => undefined,
+      timing: FAST,
+    });
+    await expect(notOperator.registerSeller(SELLER)).rejects.toThrow(
+      /operator key/,
+    );
+    expect(refused).toHaveBeenCalledTimes(1);
   });
 });

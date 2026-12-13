@@ -59,6 +59,7 @@ describe("createMidnightClient / createMidnightReader", () => {
 
   it("real operator client: checks its settings up front, never echoing the seed", () => {
     const env = {
+      NODE_ENV: "test", // never start a real wallet in tests
       MIDNIGHT_NETWORK: "preview",
       MIDNIGHT_INDEXER_URL: "https://indexer.test/graphql",
       MIDNIGHT_INDEXER_WS_URL: "wss://indexer.test/graphql/ws",

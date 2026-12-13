@@ -71,5 +71,7 @@ export function createMidnightClient(env: NodeJS.ProcessEnv): MidnightClient {
       return connectContractCalls(config, logger);
     },
     logError: (message) => logger.error(message),
+    // Sync the wallet while the server boots, not when the first buyer submits (tests: never).
+    startNow: env.NODE_ENV !== "test",
   });
 }
