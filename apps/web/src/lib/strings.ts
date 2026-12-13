@@ -42,18 +42,51 @@ export const STRINGS = {
   landing: {
     titlePrefix: "Reviews your buyers can ",
     titleAccent: "actually trust",
-    lead: "Only real buyers can review. Nobody can delete them.",
+    lead: "Turn every delivery into a review buyers can verify.",
     cta: "Create your free trust page",
+    perks: "Free · No app needed · Set up in 2 minutes",
+    sample: {
+      label: "Sample",
+      sellerName: "Nimmi's Batiks",
+      rating: 4.8,
+      deliveries: 312,
+      reviews: [
+        { rating: 5, text: "Lovely saree, fast delivery!" },
+        { rating: 5, text: "Exactly like the photos. Will order again." },
+      ],
+    },
     exampleCta: "See an example",
     exampleLabel: "Live example",
+    compare: [
+      {
+        title: "Online reviews can't be trusted",
+        body: "Screenshots are easy to fake, so buyers hesitate to pay in advance and insist on cash on delivery.",
+      },
+      {
+        title: "Verifiable reviews",
+        body: "Only buyers with a confirmed delivery can leave a review. Reviews remain anonymous, cannot be deleted, and can be independently verified.",
+      },
+    ],
     exampleDeliveries: (n: number) =>
       `${n} verified ${n === 1 ? "delivery" : "deliveries"}`,
-    exampleNoReviews: "No reviews yet",
+    whyTitle: "Why sellers use TrustTag",
+    why: [
+      {
+        title: "Get paid upfront",
+        body: "Buyers trust you enough to pay in advance",
+      },
+      {
+        title: "Win more buyers",
+        body: "Stand out from sellers with fake reviews",
+      },
+      { title: "No extra work", body: "Reviews arrive after every delivery" },
+    ],
+    finalTitle: "Show your audience you're the real deal.",
     stepsTitle: "How it works",
     steps: [
       { title: "Deliver an order", body: "Courier or by hand" },
       { title: "Buyer gets a link", body: "One tap to review" },
-      { title: "Share your reviews", body: "One link for WhatsApp & Facebook" },
+      { title: "Share your reviews", body: "Post one link anywhere" },
     ],
     trust: ["Real buyers only", "Anonymous", "Can't be deleted"],
   },
@@ -126,9 +159,11 @@ export const STRINGS = {
       title: "Connect your shop system",
       lead: "Have a website or a courier account? Connect them once and orders and deliveries arrive here by themselves. No system? Keep adding orders by hand.",
       ordersTitle: "1. New orders, from your shop",
-      ordersHint: "Your website or order system sends each new order here (POST, JSON). Use your own order number.",
+      ordersHint:
+        "Your website or order system sends each new order here (POST, JSON). Use your own order number.",
       deliveriesTitle: "2. Deliveries, from your courier",
-      deliveriesHint: "Your courier's system sends this when the parcel is delivered, with the same order number. The buyer then gets their review link.",
+      deliveriesHint:
+        "Your courier's system sends this when the parcel is delivered, with the same order number. The buyer then gets their review link.",
       copyExample: "Copy example",
     },
     share: {
@@ -321,10 +356,22 @@ export const STRINGS = {
         title: "Small seller: WhatsApp & Facebook Marketplace",
         who: "Amaya's Cakes takes orders in chat. She adds them on her phone; her rider taps Delivered.",
         steps: [
-          { label: "Seller dashboard", href: "/dashboard/amayas-cakes", action: "Add an order" },
+          {
+            label: "Seller dashboard",
+            href: "/dashboard/amayas-cakes",
+            action: "Add an order",
+          },
           { label: "Rider app", href: "/rider", action: "Mark it delivered" },
-          { label: "Buyer's phone", href: "/dev/sms", action: "Tap the link and review" },
-          { label: "Trust page", href: "/s/amayas-cakes", action: "See the verified review" },
+          {
+            label: "Buyer's phone",
+            href: "/dev/sms",
+            action: "Tap the link and review",
+          },
+          {
+            label: "Trust page",
+            href: "/s/amayas-cakes",
+            action: "See the verified review",
+          },
         ],
       },
       {
@@ -333,9 +380,21 @@ export const STRINGS = {
         who: "Nimmi's Batiks has a website and uses Lanka Express. Nobody touches TrustTag. How it connects: dashboard → Share & connect.",
         steps: [
           { label: "Seller's shop", href: "/demo-shop", action: "Buy now" },
-          { label: "Seller dashboard", href: "/dashboard/nimmis-batiks", action: "The order appears by itself" },
-          { label: "Courier's system", href: "/demo-courier.html", action: "Mark delivered" },
-          { label: "Buyer's phone", href: "/dev/sms", action: "The SMS arrives by itself" },
+          {
+            label: "Seller dashboard",
+            href: "/dashboard/nimmis-batiks",
+            action: "The order appears by itself",
+          },
+          {
+            label: "Courier's system",
+            href: "/demo-courier.html",
+            action: "Mark delivered",
+          },
+          {
+            label: "Buyer's phone",
+            href: "/dev/sms",
+            action: "The SMS arrives by itself",
+          },
         ],
       },
     ],
