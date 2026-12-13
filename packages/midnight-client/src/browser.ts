@@ -1,10 +1,11 @@
 /**
  * @trusttag/midnight-client/browser (docs/INTERFACES.md §4c). Used by P5's review page and
- * P3's Verify panel. readSellerOnChain is the v1.1 name P3's merged VerifyPanel already calls. Browser-safe: never imports the server entry or the contract runtime.
- * Mode from NEXT_PUBLIC_USE_MOCK_MIDNIGHT; server address from NEXT_PUBLIC_API_URL.
+ * P3's Verify panel. readSellerOnChain is the v1.1 name P3's merged VerifyPanel already calls.
+ * Never imports the server entry. Mode from NEXT_PUBLIC_USE_MOCK_MIDNIGHT. Mock reads use the
+ * server's mock route; real reads go straight to the Midnight indexer, loading the contract
+ * runtime only then (dynamic import), so mock pages stay light.
  */
 import {
-  TrustTagError,
   type Hex32,
   type SubmitReviewResult,
   type SubmitStage,
@@ -17,6 +18,7 @@ import {
   type BrowserApiConfig,
   type SubmitReviewInput,
 } from "./mock/mock-browser.js";
+import type { BrowserReads } from "./real/browser-impl.js";
 import type {
   MidnightReviewRecord,
   MidnightSellerState,
@@ -70,11 +72,34 @@ export async function submitReview(
   return submitReviewViaServer(input, onStage, apiConfig());
 }
 
-function browserReadsNotReady(): never {
-  throw new TrustTagError(
-    "CHAIN_UNAVAILABLE",
-    "Reading Midnight directly from the browser is not built yet (P2 step 4).",
-  );
+let realReads: Promise<BrowserReads> | null = null;
+
+/** The real browser reads, created once per page (the review order is replayed once). */
+function real(): Promise<BrowserReads> {
+  realReads ??= (async () => {
+    const { createBrowserReads, readBrowserReaderConfig } =
+      await import("./real/browser-impl.js");
+    // Written out in full so Next.js can inline each value at build time.
+    let env: Record<string, string | undefined> = {};
+    try {
+      env = {
+        NEXT_PUBLIC_MIDNIGHT_NETWORK: process.env.NEXT_PUBLIC_MIDNIGHT_NETWORK,
+        NEXT_PUBLIC_MIDNIGHT_INDEXER_URL:
+          process.env.NEXT_PUBLIC_MIDNIGHT_INDEXER_URL,
+        NEXT_PUBLIC_MIDNIGHT_INDEXER_WS_URL:
+          process.env.NEXT_PUBLIC_MIDNIGHT_INDEXER_WS_URL,
+        NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS:
+          process.env.NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS,
+      };
+    } catch {
+      // No `process` in this bundle: readBrowserReaderConfig names the missing variable.
+    }
+    return createBrowserReads(readBrowserReaderConfig(env));
+  })().catch((error: unknown) => {
+    realReads = null;
+    throw error;
+  });
+  return realReads;
 }
 
 /** Seller's public counters, read straight from Midnight (mock: the server's mock ledger). */
@@ -83,7 +108,7 @@ export async function readSellerState(
 ): Promise<MidnightSellerState> {
   const config = apiConfig();
   if (config.useMock) return readSellerStateViaServer(sellerKey, config);
-  return browserReadsNotReady();
+  return (await real()).readSellerState(sellerKey);
 }
 
 /** This seller's review records in ledger order, read straight from Midnight. */
@@ -92,7 +117,7 @@ export async function readReviews(
 ): Promise<MidnightReviewRecord[]> {
   const config = apiConfig();
   if (config.useMock) return readReviewsViaServer(sellerKey, config);
-  return browserReadsNotReady();
+  return (await real()).readReviews(sellerKey);
 }
 
 /** Counters plus review hashes for the Verify panel, in one read (INTERFACES v1.1 name). */
@@ -101,5 +126,5 @@ export async function readSellerOnChain(
 ): Promise<OnChainSellerVerificationData> {
   const config = apiConfig();
   if (config.useMock) return readSellerOnChainViaServer(sellerKey, config);
-  return browserReadsNotReady();
+  return (await real()).readSellerOnChain(sellerKey);
 }

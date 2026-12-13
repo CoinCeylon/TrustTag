@@ -253,11 +253,14 @@ describe("@trusttag/midnight-client/browser entry", () => {
     expect((await readSellerOnChain(SELLER)).reviewHashes).toEqual([]);
   });
 
-  it("browser reads are not available in real mode yet", async () => {
+  it("real mode reads the indexer and names a missing NEXT_PUBLIC_ setting", async () => {
     vi.stubEnv("NEXT_PUBLIC_USE_MOCK_MIDNIGHT", "false");
-    await expect(readSellerOnChain(SELLER)).rejects.toThrow(/step 4/);
-    await expect(readSellerState(SELLER)).rejects.toThrow(/step 4/);
-    await expect(readReviews(SELLER)).rejects.toThrow(/step 4/);
+    vi.stubEnv("NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS", "");
+    await expect(readSellerOnChain(SELLER)).rejects.toThrow(
+      /NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS is not set/,
+    );
+    // A failed start is not cached: the next call tries again.
+    await expect(readReviews(SELLER)).rejects.toThrow(/is not set/);
   });
 
   it("never pulls in the server entry or the contract runtime", () => {
@@ -270,6 +273,27 @@ describe("@trusttag/midnight-client/browser entry", () => {
       const source = readFileSync(new URL(file, import.meta.url), "utf8");
       expect(source).not.toMatch(
         /midnight-contract|hashes\.js|mock-client|mock-ledger|\.\/index\.js|node:/,
+      );
+    }
+    // Real reads load lazily, and never the wallet, providers or Node-only modules.
+    const browser = readFileSync(
+      new URL("../src/browser.ts", import.meta.url),
+      "utf8",
+    );
+    expect(browser).not.toMatch(/^import \{[^}]*\} from "\.\/real\//m);
+    for (const file of [
+      "browser-impl",
+      "reader",
+      "indexer",
+      "config",
+      "ledger-state",
+    ]) {
+      const source = readFileSync(
+        new URL(`../src/real/${file}.ts`, import.meta.url),
+        "utf8",
+      );
+      expect(source).not.toMatch(
+        /providers|contract-calls|wallet|testkit|node:|from "ws"/,
       );
     }
   });
