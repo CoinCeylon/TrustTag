@@ -136,4 +136,55 @@ export const STRINGS = {
       yourReply: "Your reply",
     },
   },
+  rider: {
+    title: "Rider app",
+    courier: (name: string) => `${name} · deliveries`,
+    lead: "Parcels waiting for delivery. Tap Mark delivered once the buyer has the parcel.",
+    empty: "No parcels waiting. New orders appear here automatically.",
+    to: "Deliver to",
+    phone: "Buyer",
+    seller: "From",
+    markDelivered: "Mark delivered",
+    delivering: "Recording the delivery on the blockchain…",
+    delivered: "Delivered",
+    smsSent: (to: string) => `Review link sent by SMS to ${to}.`,
+    smsOff: "Delivered. (SMS sending is switched off on this server.)",
+    recentTitle: "Just delivered",
+  },
+  sms: {
+    title: "Demo phone",
+    lead: "Pretend buyer phone for the demo. Real buyers get these as normal SMS messages.",
+    empty: "No messages yet. Mark a parcel as delivered in the rider app.",
+    from: "TrustTag",
+    to: "To",
+    open: "Open review link",
+    off: "The demo SMS inbox is switched off on this server (MOCK_SMS=false).",
+  },
+  review: {
+    title: "Review your order",
+    heading: (seller: string) => `How was your order from ${seller}?`,
+    lead: "Your parcel was delivered by a TrustTag partner courier, so your review will show as a Verified Purchase.",
+    privacy:
+      "Your name, phone number and address are never shown. The blockchain proves you really bought, without saying who you are.",
+    rules:
+      "One review per delivery. Nobody can edit or delete it, not the seller and not TrustTag.",
+    ratingLabel: "Your rating",
+    textLabel: "Your review",
+    textPlaceholder:
+      "What did you buy? Did it arrive on time and as described?",
+    charsLeft: (n: number) => `${n} characters left`,
+    submit: "Post my review",
+    pickRating: "Tap the stars to rate.",
+    badLink:
+      "This review link is incomplete. Open the full link from your SMS again.",
+    sellerMissing: "We couldn't find this shop.",
+    saving: "Saving your review…",
+    saveFailed:
+      "Your review is recorded on the blockchain, but we couldn't save its text yet.",
+    saveRetry: "Try saving again",
+    doneTitle: "Thank you! Your review is live.",
+    doneBody:
+      "It now appears on the seller's trust page as a Verified Purchase.",
+    seeTrustPage: "See it on the trust page",
+  },
 } as const;
