@@ -47,3 +47,12 @@ contracts/cardano/build/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Optional anchor (P3): local mock Cardano store
+.anchor-mock-cardano.json
+
+# Midnight proving keys (~11 MB per circuit); regenerate with the compile script
+contracts/midnight/managed/keys/
+
+# Local AI briefing files
+HANDOFF_P4.md

@@ -1,0 +1,11 @@
+// TrustTag server database (P4). Models (Seller, Order, Delivery, Review) arrive in Task 3.
+// Rule: there is never a column for the review pass secret (docs/ARCHITECTURE.md § Privacy rules).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
