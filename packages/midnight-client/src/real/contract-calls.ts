@@ -11,6 +11,7 @@ import type { Logger } from "pino";
 import {
   buildProviders,
   contractAssetsDir,
+  saveOperatorWalletState,
   startOperatorWallet,
   type OperatorConfig,
 } from "./providers.js";
@@ -53,7 +54,7 @@ export async function connectContractCalls(
   logger: Logger,
 ): Promise<ContractCalls> {
   const wallet = await startOperatorWallet(logger, config);
-  const providers: MidnightProviders = buildProviders(wallet, config);
+  const providers: MidnightProviders = buildProviders(wallet, config, logger);
   const operatorState: CallerPrivateState = {
     operatorSecretKey: hexToBytes(config.operatorSeedHex),
     reviewSecret: ZERO_KEY,
@@ -78,19 +79,32 @@ export async function connectContractCalls(
       .forContract(config.contractAddress as never)
       .set(PRIVATE_STATE_ID, state as never);
 
+  // After each write, save the wallet in the background (one save at a time) so a restart
+  // only catches up on the last few blocks. Never delays the answer.
+  let saving = Promise.resolve();
+  const saveSoon = (txId: string): string => {
+    saving = saving.then(() => saveOperatorWalletState(wallet, config, logger));
+    return txId;
+  };
+
   return {
     async registerSeller(sellerKey) {
-      return (await found.callTx.registerSeller(sellerKey)).public.txId;
+      return saveSoon(
+        (await found.callTx.registerSeller(sellerKey)).public.txId,
+      );
     },
     async addCommitment(sellerKey, commitment) {
-      return (await found.callTx.addCommitment(sellerKey, commitment)).public
-        .txId;
+      return saveSoon(
+        (await found.callTx.addCommitment(sellerKey, commitment)).public.txId,
+      );
     },
     async submitReview({ secret, sellerKey, rating, reviewHash }) {
       await setPrivateState({ ...operatorState, reviewSecret: secret });
       try {
-        return (await found.callTx.submitReview(sellerKey, rating, reviewHash))
-          .public.txId;
+        return saveSoon(
+          (await found.callTx.submitReview(sellerKey, rating, reviewHash))
+            .public.txId,
+        );
       } finally {
         await setPrivateState(operatorState);
       }
