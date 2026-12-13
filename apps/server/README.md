@@ -52,10 +52,13 @@ pnpm --filter @trusttag/server dev        # http://localhost:4000/api
 pnpm --filter @trusttag/server test
 pnpm --filter @trusttag/server db:push    # prisma db push
 pnpm --filter @trusttag/server seed       # demo data
+pnpm --filter @trusttag/server demo:check # DEMO_SCRIPT steps 1-6 against a running server (PASS/FAIL per step)
 pnpm --filter @trusttag/server typecheck  # src + test
 ```
 
 **Configuration.** On start the server loads the repo-root `.env` (copy `.env.example`) and validates it in `src/env.ts`: `WEB_BASE_URL`, `SERVER_PORT`, `DATABASE_URL`, `USE_MOCK_MIDNIGHT`, `ENABLE_CARDANO` (must be `false` in v1.1) and `MOCK_SMS`. A bad value stops the server with a message naming the variable (never its value). Variables already set in the shell win over `.env`.
+
+**Demo check (no website needed).** Start the server with `USE_MOCK_MIDNIGHT=true` and `MOCK_SMS=true`, then run `demo:check`. It creates a fresh seller (`demo-check-xxxxxx`) every run, so it can be repeated, and walks create seller → order → delivery → link from `/dev/sms` → submit-review (accepted) → `POST /reviews` → same pass again (`already_used`) → trust shows 1 review and 1 delivery. Options: `-- --api <url>` (default `NEXT_PUBLIC_API_URL`, else `http://localhost:4000/api`). It never prints the review pass secret. Against real Midnight each write takes about 25 s or more.
 
 **Database.** `db:push` and `seed` also read the root `.env` (through `scripts/prisma.ts`). `DATABASE_URL=file:./dev.db` means `apps/server/prisma/dev.db`. First run: `db:push`, then `seed` (demo seller `nimmis-batiks` + 2 orders; safe to run twice). Tests use throwaway copies in the OS temp folder.
 
