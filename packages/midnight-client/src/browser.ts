@@ -37,6 +37,8 @@ export type {
 
 const DEFAULT_API_URL = "http://localhost:4000/api";
 const MOCK_PROVING_DELAY_MS = 1500;
+/** Typical share of a real server-side submit spent proving (tuned in P2 step 5). */
+const REAL_PROVING_ESTIMATE_MS = 15_000;
 
 /**
  * Reads the public env vars. Next.js replaces `process.env.NEXT_PUBLIC_*` at build time;
@@ -60,6 +62,7 @@ function apiConfig(): BrowserApiConfig & { useMock: boolean } {
     apiUrl: env.apiUrl.replace(/\/+$/, ""),
     fetchFn: (...args) => fetch(...args),
     provingDelayMs: env.useMock ? MOCK_PROVING_DELAY_MS : 0,
+    serverProvingEstimateMs: env.useMock ? 0 : REAL_PROVING_ESTIMATE_MS,
   };
 }
 

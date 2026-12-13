@@ -26,6 +26,11 @@ export interface BrowserApiConfig {
   fetchFn: typeof fetch;
   /** Pause in the 'proving' stage so the UI can show it (mock: 1500 ms). */
   provingDelayMs: number;
+  /**
+   * Real mode (Decision 004 = C): the server proves and submits inside one request. Stay on
+   * 'proving' for about this long, then show 'submitting' until the answer comes. 0 = off.
+   */
+  serverProvingEstimateMs?: number;
 }
 
 /** Input of submitReview: everything the proof needs, nothing about the buyer. */
@@ -52,7 +57,14 @@ export async function submitReviewViaServer(
   onStage?.("proving");
   if (config.provingDelayMs > 0) await sleep(config.provingDelayMs);
 
-  onStage?.("submitting");
+  const estimate = config.serverProvingEstimateMs ?? 0;
+  let submittingShown = false;
+  const showSubmitting = (): void => {
+    if (!submittingShown) onStage?.("submitting");
+    submittingShown = true;
+  };
+  if (estimate <= 0) showSubmitting();
+  const timer = estimate > 0 ? setTimeout(showSubmitting, estimate) : undefined;
   let response: Response;
   try {
     response = await config.fetchFn(`${config.apiUrl}/midnight/submit-review`, {
@@ -62,7 +74,10 @@ export async function submitReviewViaServer(
     });
   } catch {
     return { status: "error", message: OFFLINE_MESSAGE };
+  } finally {
+    clearTimeout(timer);
   }
+  showSubmitting();
 
   onStage?.("confirming");
   const body = await readJson(response);

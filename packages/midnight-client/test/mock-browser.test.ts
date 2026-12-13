@@ -70,6 +70,56 @@ describe("browser functions over the server routes", () => {
     });
   });
 
+  it("real mode: stays on 'proving' while the server proves, then 'submitting', in order", async () => {
+    vi.useFakeTimers();
+    try {
+      const stages: SubmitStage[] = [];
+      let answer: (r: Response) => void = () => undefined;
+      const slowServer = (() =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        })) as typeof fetch;
+      const pending = submitReviewViaServer(
+        { sellerKey: SELLER, secret, rating: 5, reviewHash: HASH5 },
+        (s) => stages.push(s),
+        { ...config, fetchFn: slowServer, serverProvingEstimateMs: 15_000 },
+      );
+      await vi.advanceTimersByTimeAsync(14_000);
+      expect(stages).toEqual(["preparing", "proving"]);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(stages).toEqual(["preparing", "proving", "submitting"]);
+      answer(
+        new Response(JSON.stringify({ status: "invalid_pass" }), {
+          status: 200,
+        }),
+      );
+      expect(await pending).toEqual({ status: "invalid_pass" });
+      expect(stages).toEqual([
+        "preparing",
+        "proving",
+        "submitting",
+        "confirming",
+      ]);
+
+      // A fast answer still shows every stage once, in order.
+      const quick: SubmitStage[] = [];
+      await submitReviewViaServer(
+        { sellerKey: SELLER, secret, rating: 5, reviewHash: HASH5 },
+        (s) => quick.push(s),
+        { ...config, serverProvingEstimateMs: 15_000 },
+      );
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(quick).toEqual([
+        "preparing",
+        "proving",
+        "submitting",
+        "confirming",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns already_used on the second try and invalid_pass for an unknown pass", async () => {
     const input = { sellerKey: SELLER, secret, rating: 5, reviewHash: HASH5 };
     await submitReviewViaServer(input, undefined, config);
