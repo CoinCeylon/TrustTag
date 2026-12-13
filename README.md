@@ -37,23 +37,57 @@ This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re
 
 ## Architecture & Privacy
 
+```mermaid
+flowchart LR
+  subgraph people["People and their systems"]
+    direction TB
+    seller["Seller<br/>dashboard"]
+    shop["Shop system<br/>webhook"]
+    courier["Courier<br/>rider app or webhook"]
+    buyer["Buyer<br/>one-time SMS link"]
+    shopper["Shopper<br/>trust page and widget"]
+  end
+
+  subgraph core["TrustTag core: Midnight only"]
+    direction TB
+    web["apps/web<br/>Next.js"]
+    server["apps/server<br/>Express + SQLite<br/>phone and address stay here"]
+    client["packages/midnight-client"]
+    contract[("VerifiedBuyers<br/>Compact ZK contract<br/>Midnight Preview")]
+  end
+
+  subgraph witness["Optional witness: Cardano Preprod"]
+    direction TB
+    anchor["apps/anchor<br/>Merkle root of the review log"]
+    cardano[("Cardano<br/>metadata label 7374")]
+  end
+
+  seller --> web
+  buyer --> web
+  shopper --> web
+  shop -- "new order" --> server
+  courier -- "delivered" --> server
+  web -- "REST /api" --> server
+  server --> client
+  client -- "ZK proofs" --> contract
+  web -. "Verify independently" .-> contract
+  contract -. "read only" .-> anchor
+  anchor --> cardano
+
+  classDef person fill:#FFF7E6,stroke:#E0A526,stroke-width:2px,color:#15201F
+  classDef app fill:#E3EFEE,stroke:#0F5C5C,stroke-width:2px,color:#15201F
+  classDef chain fill:#0F5C5C,stroke:#0B4545,stroke-width:2px,color:#FFFFFF
+  classDef optional fill:#F6F8F7,stroke:#8A9896,stroke-width:1px,stroke-dasharray:4 3,color:#15201F
+  class seller,shop,courier,buyer,shopper person
+  class web,server,client app
+  class contract chain
+  class anchor,cardano optional
+  style people fill:#FFFDF8,stroke:#E0A526
+  style core fill:#FFFFFF,stroke:#0F5C5C,stroke-width:2px
+  style witness fill:#FAFBFB,stroke:#8A9896,stroke-dasharray:4 3
 ```
-  Core Product (Midnight-only)                   Optional Witness (Cardano Preprod)
- ┌────────────────────────────────────┐         ┌───────────────────────────────────┐
- │  apps/web (Next.js)                │         │  apps/web/src/optional            │
- │   ├─ Seller dashboard, rider,      │         │   └─ AnchoredBanner & ReviewTag   │
- │   │  review page, trust page       │         │      (hidden when switch is off)  │
- │   └─ VerifyPanel (browser →        │         └─────────────────▲─────────────────┘
- │      Midnight direct recount)      │                           │ read-only proofs
- │            │                       │         ┌─────────────────┴─────────────────┐
- │  apps/server (Express + SQLite)    │         │  apps/anchor (Koios / Blockfrost) │
- │            │                       │         │   ├─ Reads Midnight review log    │
- │  packages/midnight-client          │         │   ├─ Computes Merkle root         │
- │            │                       │         │   │  (@trusttag/anchor-core)      │
- │  contracts/midnight                │ ──read─▶│   └─ Writes metadata label 7374   │
- │   └─ VerifiedBuyers (Compact ZK)   │         │      + standalone anchor:verify   │
- └────────────────────────────────────┘         └───────────────────────────────────┘
-```
+
+Solid arrows are the core product. Dashed arrows are reads only: shoppers' browsers recount reviews straight from Midnight, and the optional Cardano anchor only reads Midnight and can be switched off.
 
 - **What goes on-chain:** seller key (`sha256(slug)`), delivery commitments, used nullifiers, public counters (`deliveryCount`, `reviewCount`, `ratingSum`), and review hashes (`sha256(slug|rating|text)`). On Cardano (optional): only the hourly Merkle root, review count, and Midnight block height.
 - **What NEVER goes on-chain:** buyer name, phone number, delivery address, order ID, review pass secret, or which delivery produced which review.
