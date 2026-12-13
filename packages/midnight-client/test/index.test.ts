@@ -1,8 +1,4 @@
-import {
-  newReviewPassSecret,
-  sellerKeyFromSlug,
-  TrustTagError,
-} from "@trusttag/shared";
+import { newReviewPassSecret, sellerKeyFromSlug } from "@trusttag/shared";
 import { describe, expect, it, vi } from "vitest";
 import { createMidnightClient, createMidnightReader } from "../src/index.js";
 import { MockLedger } from "../src/mock/mock-ledger.js";

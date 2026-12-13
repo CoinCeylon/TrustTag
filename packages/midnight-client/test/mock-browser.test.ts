@@ -3,7 +3,6 @@ import {
   hashReview,
   newReviewPassSecret,
   sellerKeyFromSlug,
-  ServerSubmitReviewInput,
   TrustTagError,
   type SubmitStage,
 } from "@trusttag/shared";
