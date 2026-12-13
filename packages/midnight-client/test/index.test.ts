@@ -57,10 +57,31 @@ describe("createMidnightClient / createMidnightReader", () => {
     ).toThrow(/MIDNIGHT_INDEXER_URL is not set/);
   });
 
-  it("real operator client fails clearly until it lands", () => {
-    for (const env of [{}, { USE_MOCK_MIDNIGHT: "false" }]) {
-      expect(() => createMidnightClient(env)).toThrow(TrustTagError);
-      expect(() => createMidnightClient(env)).toThrow(/USE_MOCK_MIDNIGHT=true/);
+  it("real operator client: checks its settings up front, never echoing the seed", () => {
+    const env = {
+      MIDNIGHT_NETWORK: "preview",
+      MIDNIGHT_INDEXER_URL: "https://indexer.test/graphql",
+      MIDNIGHT_INDEXER_WS_URL: "wss://indexer.test/graphql/ws",
+      MIDNIGHT_NODE_URL: "https://rpc.test",
+      MIDNIGHT_CONTRACT_ADDRESS: "ab".repeat(32),
+    };
+    expect(() => createMidnightClient(env)).toThrow(
+      /MIDNIGHT_OPERATOR_SEED is not set/,
+    );
+    const badSeed = "not-a-real-seed-value";
+    expect(() =>
+      createMidnightClient({ ...env, MIDNIGHT_OPERATOR_SEED: badSeed }),
+    ).toThrow(/must be 64 hex characters/);
+    try {
+      createMidnightClient({ ...env, MIDNIGHT_OPERATOR_SEED: badSeed });
+    } catch (error) {
+      expect(String(error)).not.toContain(badSeed);
     }
+    // A valid config builds the client without connecting the wallet yet.
+    const client = createMidnightClient({
+      ...env,
+      MIDNIGHT_OPERATOR_SEED: "0f".repeat(32),
+    });
+    expect(client.mode).toBe("real");
   });
 });

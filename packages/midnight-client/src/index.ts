@@ -4,11 +4,13 @@
  * Mock when USE_MOCK_MIDNIGHT=true: the client owns one in-memory ledger per server process;
  * the reader reads it over GET {NEXT_PUBLIC_API_URL}/dev/midnight-ledger (INTERFACES §4a).
  */
-import { TrustTagError } from "@trusttag/shared";
 import { createMockMidnightClient } from "./mock/mock-client.js";
 import { MockLedger } from "./mock/mock-ledger.js";
 import { createHttpMockMidnightReader } from "./mock/mock-reader.js";
+import { pino } from "pino";
 import { readRealReaderConfig } from "./real/config.js";
+import { createRealMidnightClient } from "./real/operator-client.js";
+import { readOperatorConfig } from "./real/providers.js";
 import { createRealMidnightReader } from "./real/reader.js";
 import type { MidnightClient, MidnightReader } from "./types.js";
 
@@ -40,13 +42,6 @@ function isMock(env: NodeJS.ProcessEnv): boolean {
   return env.USE_MOCK_MIDNIGHT === "true";
 }
 
-function realNotReady(): never {
-  throw new TrustTagError(
-    "CHAIN_UNAVAILABLE",
-    "The real Midnight operator client is not built yet. Set USE_MOCK_MIDNIGHT=true.",
-  );
-}
-
 /** Creates a read-only Midnight reader (mock or real, from USE_MOCK_MIDNIGHT). */
 export function createMidnightReader(env: NodeJS.ProcessEnv): MidnightReader {
   if (!isMock(env)) return createRealMidnightReader(readRealReaderConfig(env));
@@ -62,5 +57,19 @@ export function createMidnightReader(env: NodeJS.ProcessEnv): MidnightReader {
 
 /** Creates the operator Midnight client (mock or real, from USE_MOCK_MIDNIGHT). */
 export function createMidnightClient(env: NodeJS.ProcessEnv): MidnightClient {
-  return isMock(env) ? createMockMidnightClient(mockLedger()) : realNotReady();
+  if (isMock(env)) return createMockMidnightClient(mockLedger());
+  const config = readOperatorConfig(env); // fails now if a setting is missing
+  const logger = pino({
+    name: "midnight-client",
+    level: env.LOG_LEVEL || "info",
+  });
+  return createRealMidnightClient({
+    reader: createRealMidnightReader(config),
+    // Loaded on first write only, so mock mode never pulls in the wallet SDK.
+    connect: async () => {
+      const { connectContractCalls } = await import("./real/contract-calls.js");
+      return connectContractCalls(config, logger);
+    },
+    logError: (message) => logger.error(message),
+  });
 }
