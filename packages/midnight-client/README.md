@@ -83,7 +83,7 @@ const [result, setResult] = useState<SubmitReviewResult | null>(null);
 <ProofStep stage={stage} result={result} />;
 ```
 
-In real mode the server proves and submits in one request (~25 s). The browser shows `proving` for the typical proof time (15 s for now; measured in step 5), then `submitting` until the answer arrives.
+In real mode the server proves and submits in one request: median **24.0 s** on Preview, of which **3.8 s** is the proof (`bench:preview`, 5 runs). The browser shows `proving` for about 4 s, then `submitting` while Midnight confirms the transaction.
 
 Errors: factories and operator calls throw `TrustTagError` (`VALIDATION_FAILED`, `SELLER_NOT_FOUND`, `CHAIN_UNAVAILABLE`). `submitReview` and `submitReviewServerSide` never throw; problems come back as `{ status: "error", message }` in plain English.
 
@@ -105,12 +105,15 @@ packages/midnight-client/
 │   │   ├── reader.ts         # real MidnightReader (counters, append-only review order)
 │   │   ├── providers.ts      # operator wallet, indexer, proof server, zk keys (P1's wiring)
 │   │   ├── contract-calls.ts # registerSeller / addCommitment / submitReview transactions
+│   │   ├── wallet-state.ts   # save/restore the synced wallet (~/.trusttag/wallet-state)
 │   │   ├── witnesses.ts      # private inputs for the circuits (shared with the parity test)
 │   │   ├── browser-impl.ts   # real browser reads, straight from the indexer
 │   │   ├── operator-client.ts# real MidnightClient: one write at a time, error mapping
 │   │   └── operator-key-check.ts # is this seed the contract's operator key? (local only)
 │   ├── cli/check-preview.ts  # `check:preview` setup check (read-only)
 │   ├── cli/smoke-preview.ts  # `smoke:preview` real review flow on Preview (sends transactions)
+│   ├── cli/wallet-sync.ts    # `wallet:sync` sync and save the operator wallet
+│   ├── cli/bench-preview.ts  # `bench:preview` median review / proof times
 │   └── mock/
 │       ├── mock-ledger.ts    # in-memory ledger, same checks and order as the contract
 │       ├── mock-client.ts    # MidnightClient on the mock ledger
@@ -140,6 +143,8 @@ pnpm --filter @trusttag/midnight-client test
 pnpm --filter @trusttag/midnight-client typecheck
 pnpm --filter @trusttag/midnight-client build
 pnpm --filter @trusttag/midnight-client check:preview   # real-mode setup check (read-only)
+pnpm --filter @trusttag/midnight-client wallet:sync     # sync + save the operator wallet (run before a demo)
+pnpm --filter @trusttag/midnight-client bench:preview 5 # 5 real reviews on seller "p2-bench": median times (costs DUST)
 pnpm --filter @trusttag/midnight-client smoke:preview   # real review end to end on Preview (seller "p2-smoke-test"; costs DUST)
 ```
 
@@ -168,9 +173,16 @@ pnpm --filter @trusttag/midnight-client check:preview
 How real mode behaves:
 
 - **Reads** need no secret. `listReviews` numbers reviews in the order they reached the ledger: the contract keeps them in an unordered Map, so the reader replays the contract's actions (WebSocket `contractActions`) once and caches the result.
-- **Writes** start the operator wallet on the first call (the first sync can take minutes) and run one at a time. Each takes about 20–30 s (P1 measured 24 s).
+- **The operator wallet** starts syncing as soon as `createMidnightClient` runs (server boot; not under `NODE_ENV=test`). A fresh sync took **969 s** on Preview; restoring saved state takes **7.9 s**. The state is saved after the first sync and after every write, in `~/.trusttag/wallet-state/` (folder 0700, file 0600, named by a hash). It is as private as the seed: never copy it into the repo. If it won't restore, it's deleted and the wallet syncs from scratch. Before a demo, run `wallet:sync`.
+- **Writes** run one at a time (one wallet can't spend twice at once). Each takes about 24 s on Preview (see `DEMO_CHECKLIST.md` for measured times).
+- **Time limits:** a write waits at most 120 s for earlier writes and a ready wallet. If that runs out, nothing was sent → `CHAIN_UNAVAILABLE` "still starting up", safe to retry. The transaction itself also gets 120 s. If that runs out, it **may still land** → `CHAIN_UNAVAILABLE` / `{status:"error"}` "may still go through, check before trying again". Don't blindly resend: a second `addCommitment` would count a second delivery.
+- **Retries:** reads retry the indexer twice with backoff (250 ms, 500 ms). Of the writes, only `registerSeller` (harmless to repeat) is retried, twice, after 2 s and 5 s. It is never retried when the contract says the key isn't the operator's.
 - `submitReviewServerSide` (Decision 004 = C) rejects a used pass from the ledger at once, without proving. Otherwise it proves on the server, and the secret is held in private state for that one call only.
 - `ChainRef.explorerUrl` is `null`: there is no public Midnight Preview explorer we can link to. To see a transaction, query the indexer, e.g. `{ contractAction(address: "<MIDNIGHT_CONTRACT_ADDRESS>") { __typename transaction { hash block { height } } } }` at `MIDNIGHT_INDEXER_URL`.
+
+## Demo
+
+`DEMO_CHECKLIST.md`: what to run the day before and an hour before demo steps 3–4 on real Midnight, what to say while it proves, and what to do if something goes wrong.
 
 ## Proof server setup
 

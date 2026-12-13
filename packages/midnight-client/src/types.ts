@@ -33,6 +33,7 @@ export const MidnightReviewRecordSchema = z.object({
   reviewHash: Hex32Schema,
   rating: z.number().int().min(1).max(5),
 });
+/** One review on the Midnight ledger, numbered in the order it was recorded. */
 export type MidnightReviewRecord = z.infer<typeof MidnightReviewRecordSchema>;
 
 /** Body of GET /api/dev/midnight-ledger (INTERFACES §6, mock mode only): the whole mock ledger. */
@@ -42,6 +43,7 @@ export const MidnightLedgerSnapshotSchema = z.object({
     z.object({ sellerKey: Hex32Schema, state: MidnightSellerStateSchema }),
   ),
 });
+/** The whole mock ledger as GET /api/dev/midnight-ledger returns it. */
 export type MidnightLedgerSnapshot = z.infer<
   typeof MidnightLedgerSnapshotSchema
 >;
