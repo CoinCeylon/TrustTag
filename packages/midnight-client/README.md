@@ -8,13 +8,13 @@ The only way the rest of the app talks to Midnight. Wraps P1's compiled contract
 
 Exactly as in `docs/INTERFACES.md` §4. Three entry points:
 
-| Import                                                                    | Runs in | Needs a secret?          | Used by                              |
-| ------------------------------------------------------------------------- | ------- | ------------------------ | ------------------------------------ |
-| `@trusttag/midnight-client` → `createMidnightReader(env)`                 | Node    | No                       | P4 (server), P3 (optional anchor)    |
-| `@trusttag/midnight-client` → `createMidnightClient(env)`                 | Node    | `MIDNIGHT_OPERATOR_SEED` | P4 (server) only                     |
-| `@trusttag/midnight-client/browser` → `submitReview`, `readSellerOnChain` | Browser | No                       | P5 (review page), P3 (Verify button) |
+| Import                                                                                                      | Runs in | Needs a secret?          | Used by                              |
+| ----------------------------------------------------------------------------------------------------------- | ------- | ------------------------ | ------------------------------------ |
+| `@trusttag/midnight-client` → `createMidnightReader(env)`                                                   | Node    | No                       | P4 (server), P3 (optional anchor)    |
+| `@trusttag/midnight-client` → `createMidnightClient(env)`                                                   | Node    | `MIDNIGHT_OPERATOR_SEED` | P4 (server) only                     |
+| `@trusttag/midnight-client/browser` → `submitReview`, `readSellerState`, `readReviews`, `readSellerOnChain` | Browser | No                       | P5 (review page), P3 (Verify button) |
 
-`readSellerOnChain` is the INTERFACES v1.1 name (P5's `p5/interfaces-v1.1`), already used by P3's `<VerifyPanel>`. Its result type `OnChainSellerVerificationData` is exported from both entry points until it lands in `@trusttag/shared`.
+`readSellerState` and `readReviews` follow the design INTERFACES §4c. `readSellerOnChain` (counters + review hashes in one read) is kept as well, because P3's merged `<VerifyPanel>` already calls it.
 
 Mode: server-side factories read `USE_MOCK_MIDNIGHT`; the browser entry reads `NEXT_PUBLIC_USE_MOCK_MIDNIGHT` (browsers can't see server env vars) and `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`).
 
@@ -35,16 +35,16 @@ const result = await midnight.submitReviewServerSide(
   ServerSubmitReviewInput.parse(req.body),
 );
 
-// GET /api/midnight/sellers/:sellerKey (mock mode only, INTERFACES v1.1 §6):
-const sellerKey = req.params.sellerKey;
-const data = {
-  state: await midnight.getSellerState(sellerKey),
-  reviewHashes: (await midnight.listReviews())
-    .filter((r) => r.sellerKey === sellerKey)
-    .map((r) => r.reviewHash),
-  network: "mock",
-  contractAddress: midnight.contractAddress,
-};
+// GET /api/dev/midnight-ledger (only when USE_MOCK_MIDNIGHT=true, else 404; INTERFACES §6):
+// → { reviews: MidnightReviewRecord[], sellers: { sellerKey, state: MidnightSellerState }[] }
+const reviews = await midnight.listReviews();
+const sellers = await Promise.all(
+  sellerKeysFromYourDb.map(async (sellerKey) => ({
+    sellerKey,
+    state: await midnight.getSellerState(sellerKey),
+  })),
+);
+res.json({ reviews, sellers });
 ```
 
 **Browser (P5, P3).**
@@ -72,14 +72,15 @@ packages/midnight-client/
 ├── package.json              # name @trusttag/midnight-client; exports "." and "./browser"
 ├── src/
 │   ├── index.ts              # createMidnightReader, createMidnightClient, re-exports types
-│   ├── browser.ts            # submitReview, readSellerOnChain (browser-safe)
+│   ├── browser.ts            # submitReview, readSellerState, readReviews, readSellerOnChain (browser-safe)
 │   ├── types.ts              # MidnightReader, MidnightClient, MidnightReviewRecord, OnChainSellerVerificationData
 │   ├── hashes.ts             # computeCommitment / computeNullifier = the contract's pureCircuits
 │   ├── real/                 # step 3–4: providers, reader, operator client, browser reads
 │   └── mock/
 │       ├── mock-ledger.ts    # in-memory ledger, same checks and order as the contract
 │       ├── mock-client.ts    # MidnightClient on the mock ledger
-│       ├── mock-reader.ts    # MidnightReader on the mock ledger (same process)
+│       ├── mock-reader.ts    # MidnightReader: in-process (inside the client) or over GET /api/dev/midnight-ledger
+│       ├── ledger-snapshot.ts# answers reader questions from a ledger snapshot (browser-safe)
 │       └── mock-browser.ts   # browser functions over the server routes
 ├── test/                     # vitest: hashes, mock ledger, mock client/reader, factories, browser
 └── docker-compose.proof-server.yml   # used by root `pnpm proof-server`
@@ -87,7 +88,7 @@ packages/midnight-client/
 
 ## How the mock behaves (so swapping to real changes nothing)
 
-- **One mock ledger, inside the server process.** `createMidnightClient` and `createMidnightReader` in mock mode share it. The browser reaches it over HTTP: `POST /api/midnight/submit-review` and `GET /api/midnight/sellers/:sellerKey`.
+- **One mock ledger, inside the server process.** `createMidnightClient` in mock mode owns it. Everything else reaches it over HTTP: `createMidnightReader` and the browser reads use `GET /api/dev/midnight-ledger` (address from `NEXT_PUBLIC_API_URL`); browser `submitReview` uses `POST /api/midnight/submit-review`.
 - Same `computeCommitment` / `computeNullifier` as real: both call the contract's own pure circuits (P1's test vectors pass).
 - Same checks in the same order as the contract: seller registered → rating 1–5 → pass valid → pass unused. Error messages match the contract word for word.
 - Review log indices start at 0 and only grow.
@@ -159,7 +160,7 @@ It listens on `127.0.0.1:6300` only, because the proof server has no login and n
 | 5   | 2     | Real reader: `getSellerState`, `listReviews`, `isReviewRecorded`                                                              | Reads P1's deployed contract              |
 | 6   | 2     | Real operator client: `registerSeller`, `addCommitment`, `submitReviewServerSide` (if option C)                               | `/api/health` shows `midnight: "real"`    |
 | 7   | 2     | Real browser `submitReview` per Decision 004 + `onStage`; `<ProofStep>` component in `apps/web/src/components/proof-step.tsx` | A real review is accepted; reuse rejected |
-| 8   | 2     | Real browser `readSellerOnChain`; `contract-parity.test.ts`                                                                   | P3's Verify button works on real data     |
+| 8   | 2     | Real browser `readSellerState`, `readReviews`, `readSellerOnChain`; `contract-parity.test.ts`                                 | P3's Verify button works on real data     |
 | 9   | 3     | Retries, timeouts, friendly errors; measure proof time                                                                        | Proof time posted in chat                 |
 | 10  | 4     | Demo step 4 (double review rejected) polished                                                                                 |                                           |
 
