@@ -65,21 +65,24 @@ pnpm --filter @trusttag/server typecheck  # src + test
 
 ## Important behaviour
 
-- **The review pass secret never touches the database or the logger.** It lives in a local variable in `relay.ts` for the delivery route, and in the mock SMS inbox (memory) when `MOCK_SMS=true`.
+- **The review pass secret never touches the database or the logger.** It lives in memory in `relay.ts` only until the SMS is sent, and in the mock SMS inbox (memory) when `MOCK_SMS=true`. If `addCommitment` fails or times out, the secret is kept in memory for that one order with the seller's delivery count from before the call: on the rider's retry, a higher count means the commitment landed, so the delivery finishes with the same secret instead of counting twice (PR #28 review, point 2).
+- **`POST /midnight/submit-review`** holds the secret in its body (Decision 004, option C). The body is validated, passed to `submitReviewServerSide` once, and never stored or logged.
+- **`POST /reviews`** waits up to 30 s for the indexer to show a fresh review in real mode (mock: immediately). Orders are never set to `reviewed`: the server can't know which order a review came from, by design (privacy rule 3).
+- **Seller replies:** one per review, set atomically; a second reply is `409 REVIEW_ALREADY_EXISTS`. There is no edit or delete route.
 - **Fraud flags (simple rules):** same delivery address on 3+ orders for one seller → `REPEATED_ADDRESS`; same buyer phone on 3+ orders → `REPEATED_PHONE`; 10+ orders in one hour → `BURST_OF_ORDERS`. Compare normalised values; store only hashed copies for this.
 - **Chain calls can be slow** (Midnight proofs, Cardano confirmation). Use a 120-second timeout, return `CHAIN_UNAVAILABLE` (503) on failure, and never leave an order half-updated: update the DB only after the chain step it depends on succeeds.
 - **Trust numbers:** `reviewCount` and `ratingAverage` come from Midnight (`getSellerState`); `verifiedDeliveryCount` from Midnight's `deliveryCount`. Cardano data adds `badge` and archive links.
 
 ## Tasks (one AI session each, in order)
 
-| #   | Phase | Task                                                                                                                            | Done when                    |
-| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| 1   | 0     | **Scaffold the whole repo** from all READMEs: workspace, tsconfig, lint, empty packages with correct names/exports, CI workflow | Everyone runs `pnpm dev`     |
-| 2   | 1     | `env.ts`, `logger.ts` (with redaction), `app.ts`, `/health`                                                                     |                              |
-| 3   | 1     | Prisma schema + sellers + orders routes, with tests                                                                             |                              |
-| 4   | 1     | Courier routes + relay (delivery part) + mock SMS + `/dev/sms`                                                                  | Demo steps 1–2 work on mocks |
-| 5   | 1     | `/midnight/submit-review` + `POST /reviews` + reviews list + reply                                                              | Demo steps 4–5 work on mocks |
-| 6   | 1     | Trust summary + badge SVG + seed data                                                                                           | Sync 2 passes                |
-| 7   | 2     | Switch to real Midnight; timeouts; error handling                                                                               | Sync 3 passes                |
-| 8   | 3     | Switch to real Cardano; fraud flags                                                                                             | Sync 4 passes                |
-| 9   | 4     | Run the demo after each merge; fix integration bugs; prepare demo `.env`                                                        |                              |
+| #   | Phase | Task                                                                                                                            | Done when                            |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | 0     | **Scaffold the whole repo** from all READMEs: workspace, tsconfig, lint, empty packages with correct names/exports, CI workflow | Everyone runs `pnpm dev`             |
+| 2   | 1     | `env.ts`, `logger.ts` (with redaction), `app.ts`, `/health`                                                                     |                                      |
+| 3   | 1     | Prisma schema + sellers + orders routes, with tests                                                                             |                                      |
+| 4   | 1     | Courier routes + relay (delivery part) + mock SMS + `/dev/sms`                                                                  | Demo steps 1–2 work on mocks ✅ (P5) |
+| 5   | 1     | `/midnight/submit-review` + `POST /reviews` + reviews list + reply                                                              | Demo steps 4–5 work on mocks ✅ (P5) |
+| 6   | 1     | Trust summary + badge SVG + seed data                                                                                           | Sync 2 passes ✅ (P5)                |
+| 7   | 2     | Switch to real Midnight; timeouts; error handling                                                                               | Sync 3 passes                        |
+| 8   | 3     | Switch to real Cardano; fraud flags                                                                                             | Sync 4 passes                        |
+| 9   | 4     | Run the demo after each merge; fix integration bugs; prepare demo `.env`                                                        |                                      |
