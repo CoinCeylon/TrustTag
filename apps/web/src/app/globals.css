@@ -1,0 +1,19 @@
+/* TrustTag design tokens (apps/web/README.md → Design rules). */
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #1f4e79;
+  --color-brand-soft: #e5eef7;
+  --color-success: #2e7d32;
+  --color-success-soft: #e6f3e7;
+  --color-warning: #ed6c02;
+  --color-warning-soft: #fdeede;
+  --color-page: #f7f9fc;
+  --color-ink: #1a1a1a;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
