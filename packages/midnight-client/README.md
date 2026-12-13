@@ -159,7 +159,7 @@ It listens on `127.0.0.1:6300` only, because the proof server has no login and n
 | 5   | 2     | Real reader: `getSellerState`, `listReviews`, `isReviewRecorded`                                                              | Reads P1's deployed contract              |
 | 6   | 2     | Real operator client: `registerSeller`, `addCommitment`, `submitReviewServerSide` (if option C)                               | `/api/health` shows `midnight: "real"`    |
 | 7   | 2     | Real browser `submitReview` per Decision 004 + `onStage`; `<ProofStep>` component in `apps/web/src/components/proof-step.tsx` | A real review is accepted; reuse rejected |
-| 8   | 2     | Real browser `readSellerState`, `readReviews`; `contract-parity.test.ts`                                                      | P3's Verify button works on real data     |
+| 8   | 2     | Real browser `readSellerOnChain`; `contract-parity.test.ts`                                                                   | P3's Verify button works on real data     |
 | 9   | 3     | Retries, timeouts, friendly errors; measure proof time                                                                        | Proof time posted in chat                 |
 | 10  | 4     | Demo step 4 (double review rejected) polished                                                                                 |                                           |
 
