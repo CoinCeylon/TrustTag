@@ -212,5 +212,14 @@ export const STRINGS = {
     metaTitle: (name: string) => `${name}: verified reviews`,
     metaDescription: (name: string, rating: string, deliveries: number) =>
       `${name} on TrustTag: ${rating} · ${deliveries} verified deliveries. Reviews only from buyers whose parcel really arrived.`,
+    ogFooter: "Reviews only from buyers whose parcel really arrived",
+  },
+  embed: {
+    title: (name: string) => `${name} · TrustTag widget`,
+    latest: "Latest reviews",
+    seeAll: "See all reviews and check them yourself →",
+    poweredBy: "Powered by TrustTag",
+    notFound: "This TrustTag widget points to a seller that doesn't exist.",
+    unavailable: "TrustTag reviews can't load right now.",
   },
 } as const;
