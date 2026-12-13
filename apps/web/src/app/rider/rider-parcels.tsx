@@ -25,14 +25,19 @@ export function RiderParcels() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div>
-        <p className="text-sm text-slate-500">{T.courier(COURIER.name)}</p>
-        <h1 className="text-2xl font-bold text-brand">{T.title}</h1>
-        <p className="mt-1 text-sm text-slate-600">{T.lead}</p>
+        <p className="text-sm text-ink/70">{T.courier(COURIER.name)}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          {T.title}
+        </h1>
+        <p className="mt-1 text-sm text-ink/70">{T.lead}</p>
       </div>
 
       {done.length > 0 ? (
         <Card>
-          <h2 className="mb-2 text-base font-semibold text-success">
+          <h2 className="mb-2 text-base font-bold text-ink">
+            <span aria-hidden className="text-success">
+              ✓{" "}
+            </span>
             {T.recentTitle}
           </h2>
           <ul className="space-y-2">
@@ -55,7 +60,7 @@ export function RiderParcels() {
         <Notice tone="error">{errorMessage(parcels.error)}</Notice>
       ) : null}
       {parcels.data && parcels.data.length === 0 ? (
-        <p className="text-sm text-slate-500">{T.empty}</p>
+        <p className="text-sm text-ink/70">{T.empty}</p>
       ) : null}
       <ul className="space-y-3">
         {parcels.data?.map((order) => (

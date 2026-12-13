@@ -56,19 +56,19 @@ export default async function EmbedPage({ params }: Props) {
   return (
     <div className="p-1">
       <AutoHeight slug={slug} />
-      <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+      <div className="rounded-2xl border border-card-border border-t-4 border-t-primary bg-white p-4 text-sm shadow-sm">
         {data.ok ? (
           <Widget summary={data.summary} reviews={data.reviews} />
         ) : (
-          <p className="text-slate-600">{data.message}</p>
+          <p className="text-ink/70">{data.message}</p>
         )}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-card-border pt-3">
           {data.ok ? (
             <a
               href={trustUrl}
               target="_blank"
               rel="noopener"
-              className="font-medium text-brand hover:underline"
+              className="font-semibold text-primary underline-offset-2 hover:underline"
             >
               {E.seeAll}
             </a>
@@ -81,7 +81,7 @@ export default async function EmbedPage({ params }: Props) {
           >
             <span
               aria-hidden
-              className="grid h-4 w-4 place-items-center rounded bg-brand text-[10px] text-white"
+              className="grid h-4 w-4 place-items-center rounded bg-primary text-[10px] text-white"
             >
               ✓
             </span>
@@ -105,7 +105,7 @@ function Widget({
       <p className="text-xs font-semibold uppercase tracking-wide text-success">
         ✓ {T.verifiedBy}
       </p>
-      <p className="mt-0.5 text-lg font-bold text-brand">
+      <p className="mt-0.5 text-lg font-bold text-ink">
         {summary.sellerName}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-2">

@@ -8,6 +8,11 @@ export const STRINGS = {
     tagline:
       "Verified, anonymous reviews for sellers on Facebook, Instagram and WhatsApp. The courier is the witness; the blockchain keeps the record.",
     headerNote: "Verified reviews",
+    nav: {
+      home: "Home",
+      rider: "Rider app",
+      sms: "Demo SMS",
+    },
     footer: "TrustTag · UniHack 2026 · test networks only, no real money",
   },
   common: {
@@ -35,6 +40,8 @@ export const STRINGS = {
   },
   landing: {
     title: "Reviews your buyers can actually trust",
+    titlePrefix: "Reviews your buyers can ",
+    titleAccent: "actually trust",
     lead: "Screenshot reviews are easy to fake, so buyers insist on cash on delivery. TrustTag gives sellers one link with reviews that only real buyers can leave, that nobody can delete, and that anyone can check.",
     stepsTitle: "How it works",
     steps: [
@@ -82,7 +89,50 @@ export const STRINGS = {
     title: "Seller dashboard",
     notFound:
       "No seller with this link. Check the address or create a trust page.",
-    viewTrustPage: "View my trust page",
+    viewTrustPage: "View trust page",
+    newOrderButton: "New order",
+    closeOrderForm: "Hide form",
+    howItWorksToggle: "How it works",
+    networkLive: "Live on Midnight",
+    networkDemo: "Demo mode (practice chain)",
+    fraudFlagsTitle: "Account alerts",
+    guide: {
+      title: "How TrustTag works for your shop",
+      dismiss: "Got it",
+      steps: [
+        {
+          title: "Add an order",
+          body: "Enter the item and buyer. Their details stay private.",
+        },
+        {
+          title: "Courier delivers",
+          body: "The buyer gets a one-time review link by SMS.",
+        },
+        {
+          title: "Get a verified review",
+          body: "Real, anonymous, and permanent. You can reply once.",
+        },
+      ],
+      demoHint: "Testing the demo? Mark waiting parcels delivered in the",
+      demoRiderLink: "Rider app",
+      demoSmsJoin: "then open the review link in the",
+      demoSmsLink: "Demo SMS inbox",
+    },
+    kpis: {
+      rating: "Average rating",
+      noRating: "No ratings yet",
+      deliveries: "Verified deliveries",
+      deliveriesHint: "Recorded on-chain",
+      awaitingReview: "Awaiting review",
+      awaitingReviewHint: "Delivered, not yet reviewed",
+      needsReply: "Needs reply",
+      needsReplyHint: "Unreplied verified reviews",
+    },
+    tabs: {
+      orders: "Orders",
+      reviews: "Reviews",
+      share: "Share & embed",
+    },
     share: {
       title: "Share your trust page",
       lead: "Post this link on Facebook, Instagram and WhatsApp, or show the QR code at your stall.",
@@ -90,7 +140,11 @@ export const STRINGS = {
       facebook: "Share on Facebook",
       shareText: (name: string, url: string) =>
         `See verified reviews from real buyers of ${name}: ${url}`,
+      qrTitle: "Storefront QR code",
+      qrHint: "Print this for parcel slips or your market stall.",
+      qrDownload: "Download QR",
       qrAlt: "QR code for your trust page",
+      badgeTitle: "Live trust badge",
       badgeAlt: "Your TrustTag badge",
       badgeHint: "Your live badge image. Add it to posts and your website.",
       widget: "Website widget",
@@ -108,13 +162,29 @@ export const STRINGS = {
       address: "Delivery address",
       addressPlaceholder: "No. 12, Galle Road, Colombo 03",
       submit: "Add order",
+      submitting: "Adding order…",
       added: "Order added. Hand the parcel to the courier.",
       privacy:
         "The buyer's phone and address are only shown to you and the courier.",
     },
     orders: {
       title: "Orders",
-      empty: "No orders yet.",
+      empty: "No orders yet. Add your first order above to get started.",
+      emptyFiltered: "No orders match this filter.",
+      searchPlaceholder: "Search item, phone or address…",
+      privacyNote:
+        "For buyer privacy, reviews are never linked back to a specific order.",
+      filters: {
+        all: "All",
+        created: "Waiting",
+        delivered: "Delivered",
+        reviewed: "Reviewed",
+      },
+      pipeline: {
+        created: "Logged",
+        delivered: "Delivered",
+        reviewed: "Reviewed",
+      },
       item: "Item",
       buyer: "Buyer",
       status: "Status",
@@ -129,10 +199,19 @@ export const STRINGS = {
       title: "Reviews",
       empty:
         "No reviews yet. They appear here after buyers review a delivered order.",
+      emptyFiltered: "No reviews match this filter.",
+      filters: {
+        all: "All",
+        unreplied: "Needs reply",
+        replied: "Replied",
+      },
       rule: "Reviews can't be edited or deleted, not by you and not by us. You can post one public reply to each review.",
+      writeReply: "Write reply",
+      cancelReply: "Cancel",
       replyLabel: "Your public reply",
       replyPlaceholder: "Thank you for your order!",
       replySubmit: "Post reply",
+      replySubmitting: "Posting…",
       yourReply: "Your reply",
     },
   },
@@ -199,9 +278,21 @@ export const STRINGS = {
     flagsTitle: "Things to know",
     howTitle: "Why you can trust these reviews",
     how: [
-      "Only buyers whose parcel was delivered by a partner courier can review, once per delivery.",
-      "Reviews are anonymous: no names, phone numbers or addresses, ever.",
-      "Nobody can edit or delete a review, not the seller and not TrustTag. Sellers can reply once.",
+      {
+        icon: "check",
+        label: "Real buyers only",
+        body: "One review per delivered parcel.",
+      },
+      {
+        icon: "anonymous",
+        label: "Anonymous",
+        body: "No names, numbers or addresses.",
+      },
+      {
+        icon: "lock",
+        label: "Permanent",
+        body: "Nobody can edit or delete reviews.",
+      },
     ],
     reviewsTitle: "Reviews",
     noReviews:

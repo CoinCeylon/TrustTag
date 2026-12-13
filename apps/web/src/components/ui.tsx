@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
+      className={`rounded-2xl border border-card-border border-t-4 border-t-primary bg-white p-4 shadow-sm ${className}`}
     >
       {children}
     </section>
@@ -21,7 +21,7 @@ export function Card({
 /** Section heading inside a card. */
 export function CardTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3 text-base font-semibold text-brand">{children}</h2>
+    <h2 className="mb-3 text-base font-bold text-ink">{children}</h2>
   );
 }
 
@@ -35,8 +35,8 @@ export function Button({
 }) {
   const styles =
     variant === "primary"
-      ? "bg-brand text-white hover:bg-brand/90 disabled:bg-slate-400"
-      : "border border-brand text-brand hover:bg-brand-soft disabled:border-slate-300 disabled:text-slate-400";
+      ? "bg-primary text-white hover:bg-primary-dark disabled:bg-slate-400"
+      : "border border-primary text-primary hover:bg-primary-tint disabled:border-slate-300 disabled:text-slate-400";
   return (
     <button
       type="button"
@@ -55,9 +55,9 @@ export function Notice({
   children: ReactNode;
 }) {
   const styles = {
-    info: "border-brand/20 bg-brand-soft text-brand",
-    success: "border-success/30 bg-success-soft text-success",
-    warning: "border-warning/30 bg-warning-soft text-[#9a4500]",
+    info: "border-primary/20 bg-primary-tint text-primary",
+    success: "border-success/30 bg-success/10 text-success",
+    warning: "border-warning/30 bg-warning/10 text-warning",
     error: "border-red-200 bg-red-50 text-red-800",
   }[tone];
   return (
@@ -93,4 +93,4 @@ export function Field({
 
 /** Shared input styles. */
 export const INPUT_CLASS =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "w-full rounded-xl border border-card-border bg-white px-3 py-2.5 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";

@@ -50,7 +50,7 @@ export function AnchoredReviewTag({ entry, env }: AnchoredReviewTagProps) {
         href={ref.explorerUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-[#2E7D32] ring-1 ring-inset ring-emerald-200 transition hover:bg-emerald-100"
+        className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success ring-1 ring-inset ring-success/25 transition hover:bg-success/15"
       >
         <span aria-hidden="true">✓</span>
         <span>{label}</span>
@@ -59,7 +59,7 @@ export function AnchoredReviewTag({ entry, env }: AnchoredReviewTagProps) {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-[#2E7D32] ring-1 ring-inset ring-emerald-200">
+    <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-medium text-success ring-1 ring-inset ring-success/25">
       <span aria-hidden="true">✓</span>
       <span>{label}</span>
     </span>

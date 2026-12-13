@@ -22,7 +22,7 @@ export function OrderForm({
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{
-    tone: "success" | "error";
+    tone: "info" | "error";
     text: string;
   } | null>(null);
 
@@ -42,7 +42,7 @@ export function OrderForm({
       setPrice("");
       setBuyerPhone("");
       setAddress("");
-      setMessage({ tone: "success", text: T.added });
+      setMessage({ tone: "info", text: T.added });
       onCreated();
     } catch (err) {
       setMessage({ tone: "error", text: errorMessage(err) });
@@ -106,7 +106,7 @@ export function OrderForm({
       <p className="text-xs text-slate-500">{T.privacy}</p>
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <Button type="submit" disabled={busy}>
-        {T.submit}
+        {busy ? T.submitting : T.submit}
       </Button>
     </form>
   );

@@ -12,35 +12,94 @@ import { STRINGS } from "@/lib/strings";
 /** Paths that render bare, without the TrustTag header and footer. */
 const BARE_PREFIXES = ["/embed/"];
 
+/** Buyer review pages stay distraction-free without demo/seller nav links. */
+const BUYER_PREFIXES = ["/r/"];
+
 /** Wraps a page in the header, a centred main column and the footer. */
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   if (BARE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return <>{children}</>;
   }
+  const isDashboard = pathname.startsWith("/dashboard/");
+  const isBuyerPage = BUYER_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
+  );
+  const widthClass = isDashboard ? "max-w-5xl" : "max-w-3xl";
+
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+      <header className="border-b border-white/10 bg-ink">
+        <div
+          className={`mx-auto flex ${widthClass} items-center justify-between gap-4 px-4 py-3`}
+        >
           <Link
             href="/"
-            className="flex items-center gap-2 font-semibold text-brand"
+            className="flex items-center gap-2 font-semibold text-white"
           >
             <span
               aria-hidden
-              className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-sm text-white"
+              className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-white"
             >
-              ✓
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-4 w-4"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+              </svg>
             </span>
             {STRINGS.app.name}
           </Link>
-          <span className="text-xs text-slate-500">
-            {STRINGS.app.headerNote}
-          </span>
+          {isBuyerPage ? (
+            <span className="text-xs text-white/70">{STRINGS.app.headerNote}</span>
+          ) : (
+            <nav
+              aria-label="Primary"
+              className="flex items-center gap-1 text-xs font-medium sm:gap-2 sm:text-sm"
+            >
+              <Link
+                href="/"
+                className={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                  pathname === "/"
+                    ? "bg-white/10 font-semibold text-accent"
+                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {STRINGS.app.nav.home}
+              </Link>
+              <Link
+                href="/rider"
+                className={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                  pathname.startsWith("/rider")
+                    ? "bg-white/10 font-semibold text-accent"
+                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {STRINGS.app.nav.rider}
+              </Link>
+              <Link
+                href="/dev/sms"
+                className={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                  pathname.startsWith("/dev/sms")
+                    ? "bg-white/10 font-semibold text-accent"
+                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {STRINGS.app.nav.sms}
+              </Link>
+            </nav>
+          )}
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
-      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs text-slate-500">
+      <main className={`mx-auto ${widthClass} px-4 py-6`}>{children}</main>
+      <footer
+        className={`mx-auto ${widthClass} px-4 pb-10 text-center text-xs text-ink/70`}
+      >
         {STRINGS.app.footer}
       </footer>
     </>

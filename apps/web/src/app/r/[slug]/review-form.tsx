@@ -115,7 +115,7 @@ export function ReviewForm({ slug }: { slug: string }) {
   if (secret === null) return <Notice tone="error">{T.badLink}</Notice>;
   if (sellerError) return <Notice tone="error">{sellerError}</Notice>;
   if (secret === undefined || sellerName === null) {
-    return <p className="text-slate-500">{STRINGS.common.loading}</p>;
+    return <p className="text-ink/70">{STRINGS.common.loading}</p>;
   }
 
   if (saved) {
@@ -125,15 +125,15 @@ export function ReviewForm({ slug }: { slug: string }) {
           <p className="text-4xl" aria-hidden>
             🎉
           </p>
-          <h1 className="mt-2 text-xl font-bold text-brand">{T.doneTitle}</h1>
-          <p className="mt-1 text-sm text-slate-600">{T.doneBody}</p>
+          <h1 className="mt-2 text-xl font-bold text-ink">{T.doneTitle}</h1>
+          <p className="mt-1 text-sm text-ink/70">{T.doneBody}</p>
           <div className="mt-3 flex items-center justify-center gap-2">
             <Stars value={saved.rating} size="sm" />
             <VerifiedTag />
           </div>
           <Link
             href={`/s/${slug}`}
-            className="mt-4 inline-flex rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white"
+            className="mt-4 inline-flex rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
           >
             {T.seeTrustPage}
           </Link>
@@ -148,10 +148,10 @@ export function ReviewForm({ slug }: { slug: string }) {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div>
-        <h1 className="text-2xl font-bold leading-tight text-brand">
+        <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-ink">
           {T.heading(sellerName)}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">{T.lead}</p>
+        <p className="mt-1 text-sm text-ink/70">{T.lead}</p>
       </div>
       <Card>
         <form onSubmit={(e) => void submit(e)} className="space-y-4">
@@ -198,7 +198,7 @@ export function ReviewForm({ slug }: { slug: string }) {
         <Notice>{T.saving}</Notice>
       ) : null}
       {saveError && result?.status === "accepted" ? (
-        <Notice tone="warning">
+        <Notice tone="error">
           <p>
             {T.saveFailed} {saveError}
           </p>

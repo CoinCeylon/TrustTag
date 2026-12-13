@@ -14,9 +14,11 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "TrustTag verified reviews";
 
-const BRAND = "#1F4E79";
+const PRIMARY = "#0F5C5C";
+const ACCENT = "#E0A526";
 const SUCCESS = "#2E7D32";
-const STAR = "#F59E0B";
+const SURFACE = "#F6F8F7";
+const INK = "#15201F";
 const STAR_EMPTY = "#CBD5E1";
 const STAR_PATH =
   "M12 2l2.95 6.3 6.9.75-5.15 4.65 1.45 6.8L12 17.05 5.85 20.5l1.45-6.8L2.15 9.05l6.9-.75z";
@@ -30,7 +32,7 @@ function Star({ fill, id }: { fill: number; id: string }) {
     <svg width="64" height="64" viewBox="0 0 24 24">
       <defs>
         <linearGradient id={id}>
-          <stop offset={percent} stopColor={STAR} />
+          <stop offset={percent} stopColor={ACCENT} />
           <stop offset={percent} stopColor={STAR_EMPTY} />
         </linearGradient>
       </defs>
@@ -47,7 +49,7 @@ function Tick({ px }: { px: number }) {
         width: px,
         height: px,
         borderRadius: px / 4,
-        background: BRAND,
+        background: PRIMARY,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -89,8 +91,8 @@ export default async function OpenGraphImage({ params }: Props) {
         width: "100%",
         height: "100%",
         padding: 64,
-        background: "#F7F9FC",
-        color: "#1A1A1A",
+        background: SURFACE,
+        color: INK,
         fontSize: 32,
       }}
     >
@@ -107,7 +109,7 @@ export default async function OpenGraphImage({ params }: Props) {
             display: "flex",
             fontSize: summary && summary.sellerName.length > 22 ? 72 : 88,
             fontWeight: 700,
-            color: BRAND,
+            color: PRIMARY,
             lineHeight: 1.05,
           }}
         >
@@ -162,7 +164,7 @@ export default async function OpenGraphImage({ params }: Props) {
           style={{
             display: "flex",
             fontWeight: 700,
-            color: BRAND,
+            color: PRIMARY,
             fontSize: 34,
           }}
         >

@@ -20,17 +20,31 @@ export function ChainLink({ chainRef }: { chainRef: ChainRef | null }) {
       : STRINGS.chain.cardano;
   const text = (
     <>
-      <span aria-hidden>⛓</span> {label}
-      <span className="font-mono text-[11px] text-slate-500">
+      <svg
+        aria-hidden
+        viewBox="0 0 16 16"
+        fill="none"
+        className="h-3.5 w-3.5 shrink-0"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M6.5 9.5l3-3" />
+        <path d="M9 11l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 7.5" />
+        <path d="M7 5l1.2-1.2a2.5 2.5 0 013.5 3.5L10.5 8.5" />
+      </svg>
+      <span>{label}</span>
+      <span className="font-mono text-[11px] text-ink/60">
         {" · "}
         {STRINGS.chain.tx} {shortTxId(chainRef.txId)}
       </span>
       {chainRef.mock ? (
-        <span className="text-slate-500"> {STRINGS.common.demo}</span>
+        <span className="text-ink/60"> {STRINGS.common.demo}</span>
       ) : null}
     </>
   );
-  const className = "inline-flex items-center gap-1 text-xs text-brand";
+  const className = "inline-flex items-center gap-1 text-xs font-semibold text-primary";
   if (!chainRef.explorerUrl) {
     return (
       <span className={className} title={chainRef.txId}>

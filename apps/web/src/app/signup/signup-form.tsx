@@ -127,7 +127,7 @@ export function SignupForm() {
                 slugState === "taken" || slugState === "invalid"
                   ? "text-red-700"
                   : slugState === "free"
-                    ? "text-success"
+                    ? "text-primary"
                     : undefined
               }
             >
@@ -135,7 +135,7 @@ export function SignupForm() {
             </span>
           }
         >
-          <div className="flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+          <div className="flex items-center rounded-xl border border-slate-300 bg-white focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
             <span className="pl-3 text-sm text-slate-500">
               {base.replace(/^https?:\/\//, "")}/s/
             </span>

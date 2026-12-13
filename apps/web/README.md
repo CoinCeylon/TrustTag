@@ -10,7 +10,7 @@ Next.js (App Router) · TypeScript · Tailwind CSS · data fetching with `fetch`
 
 ## Design rules (so every AI-generated page looks like one product)
 
-- Colours: primary `#1F4E79` (trust blue), success `#2E7D32`, warning `#ED6C02`, background `#F7F9FC`, text `#1A1A1A`.
+- Colours (Ceylon teal palette; tokens `primary`, `primary-dark`, `primary-tint`, `accent`, `accent-dark`, `success`, `warning`, `surface`, `ink`, `card-border` in `src/app/globals.css`): primary `#0F5C5C`, primary-dark `#0B4545`, primary-tint `#E3EFEE`, accent `#E0A526`, accent-dark `#B8841A`, success `#2E7D32`, warning `#C2410C`, surface `#F6F8F7`, ink `#15201F`, card-border `#D9E6E4`.
 - Font: Inter. Rounded corners `rounded-xl`. Cards with `shadow-sm`.
 - Star rating: one shared `<Stars>` component. "Verified Purchase" tag: one shared `<VerifiedTag>` component.
 - Every chain link uses `<ChainLink chainRef={…}>`: shows "Midnight proof" / "Cardano archive", hides itself if `explorerUrl` is null, shows "(demo)" if `mock` is true.
