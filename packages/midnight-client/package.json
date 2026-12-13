@@ -22,6 +22,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@noble/hashes": "^1.8.2",
     "@trusttag/midnight-contract": "workspace:*",
     "@trusttag/shared": "workspace:*",
