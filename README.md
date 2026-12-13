@@ -2,40 +2,72 @@
 
 **Verified, anonymous, undeletable reviews for social-media sellers in Sri Lanka.**
 
-Social-media buyers on Facebook, Instagram, and WhatsApp have no reliable way to tell real customer reviews from fake screenshots—and sellers can delete bad reviews at will. **TrustTag** fixes this with zero-knowledge privacy on **Midnight** and an optional independent witness on **Cardano**:
+Built on **Midnight** (zero-knowledge privacy), with an optional independent witness on **Cardano**. **Test networks only, no real money.**
 
-1. **Verified delivery:** A seller ships through a partner courier. When the courier confirms delivery, Midnight records a cryptographic commitment and the buyer receives a private one-time review link (`#pass=…` stays in the URL fragment, so opening the link sends it nowhere; on submit it goes once to our proof route, which never stores or logs it).
-2. **Anonymous, one-time review (Midnight):** The buyer submits a zero-knowledge proof that they hold a valid delivery pass for that seller—without revealing which order, phone number, or address it came from. A one-time nullifier stops double-reviewing, and nobody (not even the seller) can delete a review.
-3. **Verify independently (in the browser):** Any visitor on a seller's trust page can click **Verify independently** to read Midnight directly from their browser, recount deliveries and ratings, and re-hash every review's text—without trusting TrustTag's server.
-4. **Optional Cardano witness:** A standalone, one-way anchor service periodically fingerprints the entire Midnight review log into a single Merkle root and writes it to **Cardano Preprod** transaction metadata (label `7374`). It can be switched off with `ENABLE_ANCHOR=false` or deleted completely without affecting the core product.
-
-**Test networks only — no real money.**
+> **Demo video:** _link coming soon_
 
 ---
 
-## Live Testnet Deployments
+## Project Overview
 
-Judges and reviewers can inspect and verify our live testnet records directly (no wallets or API keys required):
+**The problem.** Most small sellers in Sri Lanka sell on Facebook, Instagram and WhatsApp. Buyers can't tell real reviews from fake screenshots, and sellers can delete bad comments. So buyers don't trust them, refuse to pay upfront and insist on cash on delivery. Honest sellers lose sales and carry the risk of returned parcels.
 
-| Component | Network | Record |
-| --- | --- | --- |
-| `VerifiedBuyers` contract | **Midnight Preview** | Address: `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd`<br>Deploy tx: `00c349373546afc7ead4803246ba6acb34ee4dedb629af74ee23304f7af3c13d8e` |
-| Cardano anchor checkpoint | **Cardano Preprod** | Tx: [`a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6`](https://preprod.cexplorer.io/tx/a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6)<br>Anchors Midnight Preview block `517772` (metadata label `7374`) |
+**Our solution.** TrustTag gives each seller one trust link with reviews that only real buyers can leave, that nobody can delete, and that anyone can check:
 
-### Verify the live checkpoint yourself (zero keys needed)
-
-```bash
-pnpm install
-pnpm --filter @trusttag/shared build
-pnpm --filter @trusttag/anchor-core build
-pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
-```
-
-This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `517772` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
+1. **Verified delivery:** when a courier confirms a delivery, Midnight records a cryptographic commitment. The buyer then gets a private, one-time review link by SMS. The pass sits after `#` in the URL, so opening the link sends it nowhere. On submit it goes once to our proof route, which never stores or logs it.
+2. **Anonymous, one-time review (Midnight):** the buyer proves in zero knowledge that they hold a valid delivery pass for that seller, without revealing which order, phone number or address it came from. A one-time nullifier stops double reviews, and nobody, not even the seller, can delete a review.
+3. **Verify independently (in the browser):** any visitor can click **Verify independently** on a trust page. Their browser reads Midnight directly, recounts deliveries and ratings, and re-hashes every review's text, without trusting TrustTag's server.
+4. **Optional Cardano witness:** a separate, one-way anchor service regularly fingerprints the whole Midnight review log into one Merkle root and writes it to **Cardano Preprod** transaction metadata (label `7374`). It can be switched off (`ENABLE_ANCHOR=false`) or deleted without affecting the core product.
 
 ---
 
-## Architecture & Privacy
+## Key Features
+
+- **Seller sign-up in about 2 minutes:** each seller gets a trust page (`/s/<shop>`) and a dashboard (`/dashboard/<shop>`) for orders, reviews and replies.
+- **Delivery-gated reviews:** a review link is sent only after a partner courier confirms delivery, either from the rider app or from the courier's own system.
+- **Zero-knowledge reviews on Midnight:** one review per delivery, anonymous, and impossible to edit or delete.
+- **Works for every kind of seller:**
+  - **Manual (WhatsApp / Facebook Marketplace):** add an order in the dashboard; the rider taps "Delivered".
+  - **Connected (own website and courier):** two webhooks, `POST /api/integrations/orders` and `POST /api/integrations/delivery-events`. Orders and deliveries arrive by themselves, and repeats are safe. The dashboard's "Share & connect" tab shows the seller what to send.
+- **Share anywhere:** trust link, QR code, a live badge image, a one-line website widget, link previews for WhatsApp and Facebook, and a public read-only reviews API.
+- **Verify independently:** browser-side recount against Midnight, plus an optional Cardano Merkle-root anchor with a key-free `anchor:verify` command.
+- **Fraud signals:** automatic flags for repeated buyer phones or addresses and sudden bursts of orders.
+- **Privacy by design:** buyer phone and address never leave the seller's dashboard (masked for couriers), and reviews carry no order ID.
+
+---
+
+## Target Audience
+
+- **Small social-media sellers** (Facebook, Instagram, WhatsApp, Marketplace): proof they're real, so buyers pay upfront and come back.
+- **Buyers:** a quick way to check a seller before paying, and a private way to review without sharing their identity.
+- **Bigger online shops:** connect their order and courier systems once; reviews follow every delivery automatically.
+- **Couriers:** a value-added service on top of deliveries they already make, through a simple webhook.
+
+---
+
+## Technical Overview
+
+| Area | Technology |
+| --- | --- |
+| Language and tooling | TypeScript (strict, ES modules), Node.js 22, pnpm workspaces, Vitest, ESLint |
+| Web | Next.js (App Router), Tailwind CSS, lucide-react icons |
+| Server | Express 4, SQLite via Prisma, zod validation, pino logging |
+| Midnight | Compact contract `VerifiedBuyers` (Compact toolchain 0.37.0), Midnight.js 6.0.0, local proof server 9.0.2, **Midnight Preview** |
+| Cardano (optional) | Merkle-root anchor in tx metadata on **Cardano Preprod**, via Koios (default) or Blockfrost |
+| Deployment | Docker Compose: mock by default, plus `real` and `anchor` profiles |
+
+### How Midnight is integrated
+
+- **Contract:** `contracts/midnight` (`VerifiedBuyers`) stores seller keys, delivery commitments, used nullifiers, public counters and review hashes.
+- **Client:** `packages/midnight-client` gives the server `registerSeller`, `addCommitment` and `submitReviewServerSide`, and gives the browser read-only access.
+- **Server:** on each delivery, the server makes a one-time secret, records its commitment on Midnight, texts the buyer the link, and forgets the secret. When the buyer submits, the server makes the zero-knowledge proof for them and never stores the pass.
+- **Browser:** the trust page's **Verify independently** reads Midnight directly from the visitor's browser.
+
+### How Cardano is integrated (optional, one-way)
+
+`apps/anchor` reads the Midnight review log, computes a Merkle root (`packages/anchor-core`) and writes it to Cardano Preprod metadata (label `7374`). Anyone can re-check a checkpoint with `anchor:verify`, without keys. Core code never imports the anchor; `check:one-way` enforces this.
+
+### Architecture and privacy
 
 ```mermaid
 flowchart LR
@@ -95,35 +127,42 @@ Solid arrows are the core product. Dashed arrows are reads only: shoppers' brows
 
 ---
 
-## Repository Structure
+## Live Testnet Deployments
 
-```text
-TrustTag/
-├── contracts/
-│   └── midnight/                 # P1 · Compact ZK contract (VerifiedBuyers), tests & Preview deploy
-├── packages/
-│   ├── shared/                   # P5 · Zod schemas, hash helpers, constants, error codes
-│   ├── midnight-client/          # P2 · TypeScript Midnight client, browser prover & mock
-│   └── anchor-core/              # P3 · Pure Merkle root, inclusion proofs & checkpoint schema
-├── apps/
-│   ├── server/                   # P4 · REST API, SQLite/Prisma DB, mock courier & SMS, fraud flags
-│   ├── web/                      # P5 · Next.js frontend (P2: proof step, P3: VerifyPanel & optional/)
-│   └── anchor/                   # P3 · Optional Cardano Preprod anchor service, HTTP proof API & CLI
-├── docs/
-│   ├── INTERFACES.md             # Contract between all packages (types, routes, hashes, env vars)
-│   ├── ARCHITECTURE.md           # System design and privacy rules
-│   ├── DEMO_SCRIPT.md            # 3-minute hackathon demo script
-│   ├── DECISIONS.md              # Architecture decision log
-│   └── TEAM_WORKFLOW.md          # Phases, sync points, Git and interface-change process
-├── Dockerfile                    # Multi-stage Node 22 build (optional Compact key compile)
-└── docker-compose.yml            # Mock default, plus optional `real` and `anchor` profiles
+Judges and reviewers can inspect and verify our live testnet records directly (no wallets or API keys required):
+
+| Component | Network | Record |
+| --- | --- | --- |
+| `VerifiedBuyers` contract | **Midnight Preview** | Address: `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd`<br>Deploy tx: `00c349373546afc7ead4803246ba6acb34ee4dedb629af74ee23304f7af3c13d8e` |
+| Cardano anchor checkpoint | **Cardano Preprod** | Tx: [`a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6`](https://preprod.cexplorer.io/tx/a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6)<br>Anchors Midnight Preview block `517772` (metadata label `7374`) |
+
+### Verify the live checkpoint yourself (zero keys needed)
+
+```bash
+pnpm install
+pnpm --filter @trusttag/shared build
+pnpm --filter @trusttag/anchor-core build
+pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
 ```
+
+This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `517772` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
 
 ---
 
-## Quick Start
+## Viability & Sustainability
 
-### Run with Docker (fastest)
+- **Adoption path:** start with Sri Lanka's social-media sellers, who need trust most and already share links on WhatsApp and Facebook. Each trust link, badge and widget is free marketing that brings in the next seller.
+- **Courier partnerships:** couriers already confirm deliveries and collect cash on delivery. One webhook turns that into verified reviews, a feature they can offer their sellers.
+- **Business model (planned):** free for small sellers; paid plans for shops that want integrations, analytics and a branded widget; per-delivery fees from courier partners.
+- **Low running cost:** a small Node server and SQLite (easy to move to Postgres), with Midnight for proofs. The optional Cardano anchor is one transaction per checkpoint.
+- **Maintainable:** typed shared contracts (`packages/shared`, `docs/INTERFACES.md`), tests in every package, CI on every pull request, and Docker for one-command setup.
+- **Next steps:** signed webhooks (per-seller keys), ready-made Shopify, WooCommerce and courier connectors, real SMS delivery, payment confirmation as an extra trust signal, then Midnight mainnet when available.
+
+---
+
+## Setup Instructions
+
+### Option A: Docker (fastest)
 
 Requires Docker (or OrbStack / Docker Desktop) with Compose v2. No `.env` file or secrets are needed for mock mode.
 
@@ -149,35 +188,69 @@ docker compose --profile real --profile anchor down
 
 | Service | URL | Notes |
 | --- | --- | --- |
-| Website | http://localhost:3000 | Demo seller trust page: `/s/nimmis-batiks` · Demo shop: `/demo-shop` |
+| Website | http://localhost:3000 | Start at `/demo` (presenter guide) · Demo seller trust page: `/s/nimmis-batiks` · Demo shop: `/demo-shop` |
 | Server API | http://localhost:4000/api | Health check: `/api/health` |
 | Anchor proof API (`--profile anchor`) | http://localhost:4100 | Health check: `/health` · Latest checkpoint: `/checkpoints/latest` |
 | Proof server (`--profile real`) | http://localhost:6300 | Midnight `proof-server:9.0.2` (bound to `127.0.0.1`) |
 
 > **First run in real mode:** `COMPILE_MIDNIGHT_KEYS=true` installs Compact `0.37.0` and builds proving keys inside the image (~2–4 min, cached afterwards). The first operator wallet sync on Midnight Preview takes ~15 min and is persisted in the `trusttag-wallet-state` volume so later restarts take ~8 s.
 
-### Run locally (without Docker)
+### Option B: Run locally (without Docker)
 
-**Requirements:** Node.js **22** and **pnpm** (Windows users should develop inside WSL2 Ubuntu for Midnight's Compact toolchain and proof server).
+**Requirements:** Node.js **22** and **pnpm** (via `corepack enable`). On Windows, use WSL2 Ubuntu for Midnight's Compact toolchain. Docker is needed only for the proof server in real mode.
 
 ```bash
+# 1. Install and build
 pnpm install
+pnpm build
 
-# Build shared workspace packages
-pnpm --filter @trusttag/shared build
-pnpm --filter @trusttag/anchor-core build
+# 2. Settings: copy the example (mock Midnight and the demo SMS inbox are on by default)
+cp .env.example .env
 
-# Run tests
-pnpm --filter @trusttag/shared test
-pnpm --filter @trusttag/midnight-contract test
-pnpm --filter @trusttag/anchor-core test
-pnpm --filter @trusttag/anchor test
+# 3. Database
+pnpm --filter @trusttag/server db:push
 
-# Verify the one-way anchor boundary (0 core -> anchor imports)
+# 4. Run the API (port 4000) and the website (port 3000) in two terminals
+pnpm --filter @trusttag/server dev
+pnpm --filter @trusttag/web dev
+
+# 5. Create the two demo sellers, then open http://localhost:3000/demo
+pnpm --filter @trusttag/server demo:setup
+```
+
+**Real Midnight Preview (optional):** set `USE_MOCK_MIDNIGHT=false`, `NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false` and `MIDNIGHT_OPERATOR_SEED` (a funded Preview wallet) in `.env`. Then:
+- start the proof server with `pnpm proof-server`
+- run `pnpm --filter @trusttag/midnight-client wallet:sync` once (about 15 minutes; it prints `WALLET READY`)
+- start the server as above
+
+Each on-chain step then takes about 30 s.
+
+### Test
+
+```bash
+pnpm test        # builds, then runs every package's tests
+pnpm lint
+pnpm typecheck
+
+# End-to-end check against a running server (seller → order → delivery → review → trust page)
+pnpm --filter @trusttag/server demo:check
+
+# Verify the one-way anchor boundary (0 core → anchor imports)
 pnpm --filter @trusttag/anchor check:one-way
 ```
 
-### Running the optional Cardano anchor
+### Try the demo
+
+Open **`/demo`** on the website. It's a presenter guide with two sellers:
+
+| Seller | Story | Pages |
+| --- | --- | --- |
+| **Amaya's Cakes** (manual) | Takes orders on WhatsApp; adds them in the dashboard; the rider taps Delivered | `/dashboard/amayas-cakes` → `/rider` → `/dev/sms` → `/s/amayas-cakes` |
+| **Nimmi's Batiks** (connected) | Own website and courier; nobody touches TrustTag | `/demo-shop` (Buy now) → `/dashboard/nimmis-batiks` (appears by itself) → `/demo-courier.html` (Mark delivered) → `/dev/sms` |
+
+`/dev/sms` is a demo phone inbox; real buyers get a normal SMS. Without a browser, `pnpm --filter @trusttag/server webhook:demo -- --seller nimmis-batiks` plays the shop and the courier from the terminal.
+
+### Optional: the Cardano anchor
 
 Uses **Koios Preprod** by default (free, no account or API key needed, since Blockfrost closed new sign-ups) and automatically switches to **Blockfrost** if `BLOCKFROST_PROJECT_ID` is set.
 
@@ -193,6 +266,32 @@ pnpm --filter @trusttag/anchor anchor:start
 ```
 
 See [`apps/anchor/README.md`](apps/anchor/README.md) and [`contracts/midnight/README.md`](contracts/midnight/README.md) for environment variables and network setup. **Never commit `.env`, mnemonics, or seeds.**
+
+---
+
+## Repository Structure
+
+```text
+TrustTag/
+├── contracts/
+│   └── midnight/                 # P1 · Compact ZK contract (VerifiedBuyers), tests & Preview deploy
+├── packages/
+│   ├── shared/                   # P5 · Zod schemas, hash helpers, constants, error codes
+│   ├── midnight-client/          # P2 · TypeScript Midnight client, browser prover & mock
+│   └── anchor-core/              # P3 · Pure Merkle root, inclusion proofs & checkpoint schema
+├── apps/
+│   ├── server/                   # P4 · REST API, SQLite/Prisma DB, mock courier & SMS, fraud flags
+│   ├── web/                      # P5 · Next.js frontend (P2: proof step, P3: VerifyPanel & optional/)
+│   └── anchor/                   # P3 · Optional Cardano Preprod anchor service, HTTP proof API & CLI
+├── docs/
+│   ├── INTERFACES.md             # Contract between all packages (types, routes, hashes, env vars)
+│   ├── ARCHITECTURE.md           # System design and privacy rules
+│   ├── DEMO_SCRIPT.md            # 3-minute hackathon demo script
+│   ├── DECISIONS.md              # Architecture decision log
+│   └── TEAM_WORKFLOW.md          # Phases, sync points, Git and interface-change process
+├── Dockerfile                    # Multi-stage Node 22 build (optional Compact key compile)
+└── docker-compose.yml            # Mock default, plus optional `real` and `anchor` profiles
+```
 
 ---
 
