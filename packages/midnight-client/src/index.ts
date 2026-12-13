@@ -8,6 +8,8 @@ import { TrustTagError } from "@trusttag/shared";
 import { createMockMidnightClient } from "./mock/mock-client.js";
 import { MockLedger } from "./mock/mock-ledger.js";
 import { createHttpMockMidnightReader } from "./mock/mock-reader.js";
+import { readRealReaderConfig } from "./real/config.js";
+import { createRealMidnightReader } from "./real/reader.js";
 import type { MidnightClient, MidnightReader } from "./types.js";
 
 export type {
@@ -41,13 +43,13 @@ function isMock(env: NodeJS.ProcessEnv): boolean {
 function realNotReady(): never {
   throw new TrustTagError(
     "CHAIN_UNAVAILABLE",
-    "The real Midnight client is not built yet. Set USE_MOCK_MIDNIGHT=true.",
+    "The real Midnight operator client is not built yet. Set USE_MOCK_MIDNIGHT=true.",
   );
 }
 
 /** Creates a read-only Midnight reader (mock or real, from USE_MOCK_MIDNIGHT). */
 export function createMidnightReader(env: NodeJS.ProcessEnv): MidnightReader {
-  if (!isMock(env)) return realNotReady();
+  if (!isMock(env)) return createRealMidnightReader(readRealReaderConfig(env));
   const apiUrl = (env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL).replace(
     /\/+$/,
     "",

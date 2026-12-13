@@ -44,10 +44,23 @@ describe("createMidnightClient / createMidnightReader", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fails clearly in real mode until step 3 lands", () => {
+  it("real reader: built from the Midnight env vars, with a clear error if one is missing", () => {
+    const env = {
+      MIDNIGHT_NETWORK: "preview",
+      MIDNIGHT_INDEXER_URL: "https://indexer.test/graphql",
+      MIDNIGHT_INDEXER_WS_URL: "wss://indexer.test/graphql/ws",
+      MIDNIGHT_CONTRACT_ADDRESS: "ab".repeat(32),
+    };
+    expect(createMidnightReader(env).mode).toBe("real");
+    expect(() =>
+      createMidnightReader({ ...env, MIDNIGHT_INDEXER_URL: "" }),
+    ).toThrow(/MIDNIGHT_INDEXER_URL is not set/);
+  });
+
+  it("real operator client fails clearly until it lands", () => {
     for (const env of [{}, { USE_MOCK_MIDNIGHT: "false" }]) {
       expect(() => createMidnightClient(env)).toThrow(TrustTagError);
-      expect(() => createMidnightReader(env)).toThrow(/USE_MOCK_MIDNIGHT=true/);
+      expect(() => createMidnightClient(env)).toThrow(/USE_MOCK_MIDNIGHT=true/);
     }
   });
 });
