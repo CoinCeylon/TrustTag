@@ -38,7 +38,7 @@ const STEPS: readonly { stage: SubmitStage; label: string; hint: string }[] = [
   },
   {
     stage: "proving",
-    label: "Proving you bought from this seller",
+    label: "Proving you're a real buyer",
     hint: "A zero-knowledge proof shows your link is real without saying who you are. This takes the longest.",
   },
   {
@@ -62,12 +62,12 @@ export function resultMessage(result: SubmitReviewResult): {
     case "accepted":
       return {
         tone: "success",
-        text: "Your review is verified and recorded. Thank you!",
+        text: "Review posted. Midnight verified you bought from this seller, without learning who you are.",
       };
     case "already_used":
       return {
         tone: "problem",
-        text: "This review link has already been used. Each purchase gets one review.",
+        text: "This review pass has already been used. Each purchase gets one review.",
       };
     case "invalid_pass":
       return {
