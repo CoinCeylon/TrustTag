@@ -142,8 +142,11 @@ Judges and reviewers can inspect and verify our live testnet records directly (n
 pnpm install
 pnpm --filter @trusttag/shared build
 pnpm --filter @trusttag/anchor-core build
-pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
+  pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
 ```
+
+The variables override a local .env, which may have the Cardano anchor switched off.
 
 This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `517772` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
 
