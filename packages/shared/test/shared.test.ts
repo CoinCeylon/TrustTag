@@ -5,7 +5,10 @@ import {
   hashOrder,
   hashReview,
   isHex32,
+  MidnightLedgerSnapshot,
   newReviewPassSecret,
+  OnChainSellerVerificationData,
+  Review,
   parseReviewLink,
   sellerKeyFromSlug,
   toRatingX100,
@@ -99,5 +102,83 @@ describe("schemas and errors", () => {
     expect(err.toBody()).toEqual({
       error: { code: "ORDER_NOT_FOUND", message: "No order with that ID." },
     });
+  });
+});
+
+describe("v1.1 additions", () => {
+  const review = {
+    id: "00000000-0000-4000-8000-000000000002",
+    sellerSlug: "nimmis-batiks",
+    rating: 5,
+    text: "Lovely saree!",
+    reviewHash: VECTORS.reviewHash,
+    nullifier: "a".repeat(64),
+    createdAt: "2026-12-13T08:30:00.000Z",
+    verifiedPurchase: true,
+    midnight: {
+      chain: "midnight",
+      txId: "mock-mn-1",
+      explorerUrl: null,
+      mock: true,
+    },
+    cardano: null,
+    sellerReply: null,
+  };
+
+  it("Review requires a Hex32 nullifier", () => {
+    expect(Review.safeParse(review).success).toBe(true);
+    const { nullifier: _omit, ...withoutNullifier } = review;
+    expect(Review.safeParse(withoutNullifier).success).toBe(false);
+  });
+
+  it("OnChainSellerVerificationData accepts state with optional extras", () => {
+    const state = {
+      registered: true,
+      deliveryCount: 3,
+      reviewCount: 1,
+      ratingSum: 5,
+    };
+    expect(OnChainSellerVerificationData.safeParse({ state }).success).toBe(
+      true,
+    );
+    expect(
+      OnChainSellerVerificationData.safeParse({
+        state,
+        reviewHashes: [VECTORS.reviewHash],
+        blockHeight: 517772,
+        network: "preview",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("MidnightLedgerSnapshot parses a mock ledger", () => {
+    const snapshot = {
+      reviews: [
+        {
+          index: 0,
+          sellerKey: VECTORS.sellerKey,
+          nullifier: "b".repeat(64),
+          reviewHash: VECTORS.reviewHash,
+          rating: 5,
+        },
+      ],
+      sellers: [
+        {
+          sellerKey: VECTORS.sellerKey,
+          state: {
+            registered: true,
+            deliveryCount: 1,
+            reviewCount: 1,
+            ratingSum: 5,
+          },
+        },
+      ],
+    };
+    expect(MidnightLedgerSnapshot.safeParse(snapshot).success).toBe(true);
+    const badRating = {
+      ...snapshot,
+      reviews: [{ ...snapshot.reviews[0], rating: 6 }],
+    };
+    expect(MidnightLedgerSnapshot.safeParse(badRating).success).toBe(false);
   });
 });

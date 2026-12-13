@@ -76,6 +76,8 @@ export const Review = z.object({
   rating: Rating,
   text: z.string().min(LIMITS.reviewTextMin).max(LIMITS.reviewTextMax),
   reviewHash: Hex32Schema,
+  /** One-time stamp from the Midnight proof. Public on the ledger, not linkable to a buyer. Added in v1.1. */
+  nullifier: Hex32Schema,
   createdAt: IsoDate,
   verifiedPurchase: z.literal(true),
   midnight: ChainRef,
@@ -145,6 +147,38 @@ export const MidnightSellerState = z.object({
   ratingSum: z.number().int().nonnegative(),
 });
 export type MidnightSellerState = z.infer<typeof MidnightSellerState>;
+
+/** What the browser reads straight from Midnight for "Verify independently" (§4b, added in v1.1). */
+export const OnChainSellerVerificationData = z.object({
+  state: MidnightSellerState,
+  /** reviewHashes recorded on Midnight for this seller, if the reader can list them. */
+  reviewHashes: z.array(Hex32Schema).optional(),
+  blockHeight: z.number().int().nonnegative().optional(),
+  network: z.string().optional(),
+  contractAddress: z.string().optional(),
+});
+export type OnChainSellerVerificationData = z.infer<
+  typeof OnChainSellerVerificationData
+>;
+
+/** One review as stored on the Midnight public ledger, in ledger order (index from 0). v1.1. */
+export const MidnightReviewRecord = z.object({
+  index: z.number().int().nonnegative(),
+  sellerKey: Hex32Schema,
+  nullifier: Hex32Schema,
+  reviewHash: Hex32Schema,
+  rating: Rating,
+});
+export type MidnightReviewRecord = z.infer<typeof MidnightReviewRecord>;
+
+/** Body of GET /api/dev/midnight-ledger (mock mode only): the whole mock ledger. v1.1. */
+export const MidnightLedgerSnapshot = z.object({
+  reviews: z.array(MidnightReviewRecord),
+  sellers: z.array(
+    z.object({ sellerKey: Hex32Schema, state: MidnightSellerState }),
+  ),
+});
+export type MidnightLedgerSnapshot = z.infer<typeof MidnightLedgerSnapshot>;
 
 // ---------- Request bodies (§6) ----------
 
