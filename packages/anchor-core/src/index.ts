@@ -2,3 +2,4 @@
 export * from './review-log.js';
 export * from './merkle.js';
 export * from './proof.js';
+export * from './checkpoint.js';
