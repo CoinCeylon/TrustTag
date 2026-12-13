@@ -1,0 +1,31 @@
+# Code owners per role (README.md → Team Roles). Later lines win.
+# P1 @TeshanK · P2 @Dilsha21 · P3 @rangaNP · P4 @SenilkaThisangi · P5 @NemithKalu
+
+# Root config, CI, anything not listed below: P4
+*                                         @SenilkaThisangi
+
+# Website (P5, with P4): specific P2/P3 files below override this
+/apps/web/                                @NemithKalu @SenilkaThisangi
+
+# P1 · Midnight Contract Lead
+/contracts/midnight/                      @TeshanK @Dilsha21
+
+# P2 · Privacy Flow Lead
+/packages/midnight-client/                @Dilsha21 @TeshanK
+/apps/web/src/components/proof-step.tsx   @Dilsha21
+
+# P3 · Trust and Verification Lead
+/packages/anchor-core/                    @rangaNP
+/apps/anchor/                             @rangaNP
+/apps/web/src/optional/                   @rangaNP
+/apps/web/src/components/verify-panel.tsx @rangaNP
+/apps/web/src/components/verify-independently.ts @rangaNP
+/contracts/cardano/                       @rangaNP
+/packages/cardano-client/                 @rangaNP
+
+# P4 · Server and Integration Lead
+/apps/server/                             @SenilkaThisangi @NemithKalu
+
+# P5 · Product, Frontend and Shared Contracts
+/packages/shared/                         @NemithKalu
+/docs/                                    @NemithKalu

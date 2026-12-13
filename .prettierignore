@@ -1,0 +1,13 @@
+# Generated or vendored output: never reformat
+node_modules/
+dist/
+build/
+coverage/
+.next/
+out/
+pnpm-lock.yaml
+contracts/midnight/managed/
+contracts/cardano/build/
+contracts/cardano/plutus.json
+apps/server/prisma/*.db
+*.db-journal

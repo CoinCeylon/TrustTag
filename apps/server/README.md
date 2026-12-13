@@ -63,14 +63,14 @@ pnpm --filter @trusttag/server seed       # demo data
 
 ## Tasks (one AI session each, in order)
 
-| # | Phase | Task | Done when |
-| --- | --- | --- | --- |
-| 1 | 0 | **Scaffold the whole repo** from all READMEs: workspace, tsconfig, lint, empty packages with correct names/exports, CI workflow | Everyone runs `pnpm dev` |
-| 2 | 1 | `env.ts`, `logger.ts` (with redaction), `app.ts`, `/health` | |
-| 3 | 1 | Prisma schema + sellers + orders routes, with tests | |
-| 4 | 1 | Courier routes + relay (delivery part) + mock SMS + `/dev/sms` | Demo steps 1–2 work on mocks |
-| 5 | 1 | `/midnight/submit-review` + `POST /reviews` + reviews list + reply | Demo steps 4–5 work on mocks |
-| 6 | 1 | Trust summary + badge SVG + seed data | Sync 2 passes |
-| 7 | 2 | Switch to real Midnight; timeouts; error handling | Sync 3 passes |
-| 8 | 3 | Switch to real Cardano; fraud flags | Sync 4 passes |
-| 9 | 4 | Run the demo after each merge; fix integration bugs; prepare demo `.env` | |
+| #   | Phase | Task                                                                                                                            | Done when                    |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 1   | 0     | **Scaffold the whole repo** from all READMEs: workspace, tsconfig, lint, empty packages with correct names/exports, CI workflow | Everyone runs `pnpm dev`     |
+| 2   | 1     | `env.ts`, `logger.ts` (with redaction), `app.ts`, `/health`                                                                     |                              |
+| 3   | 1     | Prisma schema + sellers + orders routes, with tests                                                                             |                              |
+| 4   | 1     | Courier routes + relay (delivery part) + mock SMS + `/dev/sms`                                                                  | Demo steps 1–2 work on mocks |
+| 5   | 1     | `/midnight/submit-review` + `POST /reviews` + reviews list + reply                                                              | Demo steps 4–5 work on mocks |
+| 6   | 1     | Trust summary + badge SVG + seed data                                                                                           | Sync 2 passes                |
+| 7   | 2     | Switch to real Midnight; timeouts; error handling                                                                               | Sync 3 passes                |
+| 8   | 3     | Switch to real Cardano; fraud flags                                                                                             | Sync 4 passes                |
+| 9   | 4     | Run the demo after each merge; fix integration bugs; prepare demo `.env`                                                        |                              |
