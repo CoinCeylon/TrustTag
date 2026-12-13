@@ -2,3 +2,20 @@ packages:
   - "apps/*"
   - "packages/*"
   - "contracts/*"
+
+# pnpm 10 blocks dependency install scripts unless listed here.
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - esbuild
+  - prisma
+
+# Install scripts we deliberately skip: prebuilt binaries are used, or the
+# package is optional (Midnight wallet SDK / testcontainers dependencies).
+ignoredBuiltDependencies:
+  - chacha-native
+  - classic-level
+  - cpu-features
+  - msgpackr-extract
+  - protobufjs
+  - ssh2
