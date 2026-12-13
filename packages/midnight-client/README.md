@@ -18,6 +18,16 @@ Exactly as in `docs/INTERFACES.md` §4. Three entry points:
 
 Mode: server-side factories read `USE_MOCK_MIDNIGHT`; the browser entry reads `NEXT_PUBLIC_USE_MOCK_MIDNIGHT` (browsers can't see server env vars) and `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`).
 
+**Browser reads in real mode** go straight to the Midnight indexer, never through TrustTag's server, so "Verify independently" really is independent. They use `NEXT_PUBLIC_MIDNIGHT_NETWORK`, `NEXT_PUBLIC_MIDNIGHT_INDEXER_URL`, `NEXT_PUBLIC_MIDNIGHT_INDEXER_WS_URL` and `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`, and load the contract runtime (WebAssembly) only in real mode. The Next.js build must allow WebAssembly imports:
+
+```js
+// apps/web/next.config.* (P4/P5)
+webpack: (config) => {
+  config.experiments = { ...config.experiments, asyncWebAssembly: true };
+  return config;
+},
+```
+
 **Decision 004 = option C** (`docs/DECISIONS.md`): in both mock and real mode, browser `submitReview` sends the pass to `POST /api/midnight/submit-review`. The server proves the review and pays the fee with the operator wallet, then forgets the secret. The browser never needs a wallet or a proof server.
 
 ## Using it
@@ -62,6 +72,19 @@ const result = await submitReview(
 // result.status: "accepted" | "already_used" | "invalid_pass" | "error"
 ```
 
+**Progress UI (P5).** `apps/web/src/components/proof-step.tsx` (P2) shows the four stages in plain words and a clear message for each result:
+
+```tsx
+import { ProofStep } from "@/components/proof-step"; // or a relative path
+
+const [stage, setStage] = useState<SubmitStage | null>(null);
+const [result, setResult] = useState<SubmitReviewResult | null>(null);
+// on submit: setResult(await submitReview(input, setStage));
+<ProofStep stage={stage} result={result} />;
+```
+
+In real mode the server proves and submits in one request (~25 s). The browser shows `proving` for the typical proof time (15 s for now; measured in step 5), then `submitting` until the answer arrives.
+
 Errors: factories and operator calls throw `TrustTagError` (`VALIDATION_FAILED`, `SELLER_NOT_FOUND`, `CHAIN_UNAVAILABLE`). `submitReview` and `submitReviewServerSide` never throw; problems come back as `{ status: "error", message }` in plain English.
 
 ## Folder layout
@@ -82,16 +105,20 @@ packages/midnight-client/
 │   │   ├── reader.ts         # real MidnightReader (counters, append-only review order)
 │   │   ├── providers.ts      # operator wallet, indexer, proof server, zk keys (P1's wiring)
 │   │   ├── contract-calls.ts # registerSeller / addCommitment / submitReview transactions
+│   │   ├── witnesses.ts      # private inputs for the circuits (shared with the parity test)
+│   │   ├── browser-impl.ts   # real browser reads, straight from the indexer
 │   │   ├── operator-client.ts# real MidnightClient: one write at a time, error mapping
 │   │   └── operator-key-check.ts # is this seed the contract's operator key? (local only)
-│   ├── cli/check-preview.ts  # `check:preview` setup check
+│   ├── cli/check-preview.ts  # `check:preview` setup check (read-only)
+│   ├── cli/smoke-preview.ts  # `smoke:preview` real review flow on Preview (sends transactions)
 │   └── mock/
 │       ├── mock-ledger.ts    # in-memory ledger, same checks and order as the contract
 │       ├── mock-client.ts    # MidnightClient on the mock ledger
 │       ├── mock-reader.ts    # MidnightReader: in-process (inside the client) or over GET /api/dev/midnight-ledger
 │       ├── ledger-snapshot.ts# answers reader questions from a ledger snapshot (browser-safe)
 │       └── mock-browser.ts   # browser functions over the server routes
-├── test/                     # vitest: hashes, mock ledger, mock client/reader, factories, browser
+├── test/                     # vitest: hashes, mock ledger, mock client/reader, factories, browser,
+│                             #   real reader/client (fakes), contract-parity.test.ts
 └── docker-compose.proof-server.yml   # used by root `pnpm proof-server`
 ```
 
@@ -113,6 +140,7 @@ pnpm --filter @trusttag/midnight-client test
 pnpm --filter @trusttag/midnight-client typecheck
 pnpm --filter @trusttag/midnight-client build
 pnpm --filter @trusttag/midnight-client check:preview   # real-mode setup check (read-only)
+pnpm --filter @trusttag/midnight-client smoke:preview   # real review end to end on Preview (seller "p2-smoke-test"; costs DUST)
 ```
 
 ## Real mode (Midnight Preview)
