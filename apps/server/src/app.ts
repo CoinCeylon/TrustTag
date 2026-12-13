@@ -42,7 +42,7 @@ export interface AppDeps {
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable("x-powered-by");
-  app.use(cors({ origin: deps.env.WEB_BASE_URL }));
+  app.use(corsPolicy(deps.env.WEB_BASE_URL));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(requestLog(deps.logger));
 
@@ -69,6 +69,34 @@ export function createApp(deps: AppDeps): Express {
   });
   app.use(errorHandler(deps.logger));
   return app;
+}
+
+/**
+ * Public read routes any website or app may call from the browser, so sellers can show their
+ * own reviews: seller profile, trust summary, reviews and badge. They hold only public data.
+ */
+const PUBLIC_READ_PATH = /^\/api\/sellers\/[^/]+(?:\/(?:trust|reviews|badge\.svg))?\/?$/;
+
+/** True if this request is a GET (or its preflight) to a public read route. */
+export function isPublicRead(method: string, path: string): boolean {
+  return (
+    (method === "GET" || method === "HEAD" || method === "OPTIONS") &&
+    PUBLIC_READ_PATH.test(path)
+  );
+}
+
+/** CORS: public read routes are open to every origin; everything else only to our web app. */
+function corsPolicy(webBaseUrl: string): RequestHandler {
+  const open = cors({ origin: "*", methods: ["GET", "HEAD"] });
+  const strict = cors({ origin: webBaseUrl });
+  return (req, res, next) => {
+    const path = req.originalUrl.split("?")[0] ?? "";
+    if (isPublicRead(req.method, path)) {
+      open(req, res, next);
+    } else {
+      strict(req, res, next);
+    }
+  };
 }
 
 /** Logs method, path (no query string, no body) and status of each request. */
