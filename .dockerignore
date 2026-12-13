@@ -1,0 +1,36 @@
+# Git and OS
+.git
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencies and build outputs (rebuilt cleanly inside the image)
+node_modules
+**/node_modules
+dist
+**/dist
+.next
+**/.next
+out
+coverage
+*.tsbuildinfo
+
+# Secrets and local runtime state: NEVER copy into Docker build context
+.env
+.env.*
+!.env.example
+*.skey
+*.vkey
+wallet*.json
+*.mnemonic
+
+# Local SQLite databases and mock files
+*.db
+*.db-journal
+.anchor-mock-cardano.json
+
+# Logs and local IDE / AI settings
+*.log
+.idea
+.vscode
+.claude
