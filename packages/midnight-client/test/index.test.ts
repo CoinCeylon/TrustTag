@@ -3,8 +3,10 @@ import {
   sellerKeyFromSlug,
   TrustTagError,
 } from "@trusttag/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createMidnightClient, createMidnightReader } from "../src/index.js";
+import { MockLedger } from "../src/mock/mock-ledger.js";
+import { API, fakeServer } from "./fake-server.js";
 
 const MOCK_ENV = { USE_MOCK_MIDNIGHT: "true" };
 
@@ -14,7 +16,7 @@ describe("createMidnightClient / createMidnightReader", () => {
     expect(createMidnightReader(MOCK_ENV).mode).toBe("mock");
   });
 
-  it("shares one mock ledger across every client and reader in the process", async () => {
+  it("shares one mock ledger across every client in the process", async () => {
     const sellerKey = sellerKeyFromSlug("shared-ledger-test");
     const client = createMidnightClient(MOCK_ENV);
     await client.registerSeller(sellerKey);
@@ -22,14 +24,24 @@ describe("createMidnightClient / createMidnightReader", () => {
       sellerKey,
       client.computeCommitment(newReviewPassSecret(), sellerKey),
     );
-    expect(
-      (await createMidnightReader(MOCK_ENV).getSellerState(sellerKey))
-        .deliveryCount,
-    ).toBe(1);
-    expect(
-      (await createMidnightClient(MOCK_ENV).getSellerState(sellerKey))
-        .registered,
-    ).toBe(true);
+    const again =
+      await createMidnightClient(MOCK_ENV).getSellerState(sellerKey);
+    expect(again).toMatchObject({ registered: true, deliveryCount: 1 });
+  });
+
+  it("the mock reader reads GET {NEXT_PUBLIC_API_URL}/dev/midnight-ledger", async () => {
+    const ledger = new MockLedger();
+    const sellerKey = sellerKeyFromSlug("http-reader-test");
+    ledger.registerSeller(sellerKey);
+    const fetchFn = vi.fn(fakeServer(ledger));
+    vi.stubGlobal("fetch", fetchFn);
+    const reader = createMidnightReader({
+      ...MOCK_ENV,
+      NEXT_PUBLIC_API_URL: `${API}/`,
+    });
+    expect((await reader.getSellerState(sellerKey)).registered).toBe(true);
+    expect(fetchFn).toHaveBeenCalledWith(`${API}/dev/midnight-ledger`);
+    vi.unstubAllGlobals();
   });
 
   it("fails clearly in real mode until step 3 lands", () => {
