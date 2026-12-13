@@ -154,6 +154,23 @@ describe('createRealCardanoStore', () => {
     });
   });
 
+  it('falls back to the default Koios Preprod URL when koiosBaseUrl or blockfrostProjectId is an empty string', async () => {
+    const requestedUrls: string[] = [];
+    const fetchFn: typeof fetch = vi.fn(async (url) => {
+      requestedUrls.push(String(url));
+      return jsonResponse([]);
+    });
+
+    const store = createRealCardanoStore({
+      anchorAddress: 'addr_test1qqexample',
+      koiosBaseUrl: '   ',
+      blockfrostProjectId: '',
+      fetchFn,
+    });
+    expect(await store.listCheckpoints(CONTRACT)).toEqual([]);
+    expect(requestedUrls[0]).toBe('https://preprod.koios.rest/api/v1/address_txs');
+  });
+
   it('throws CHAIN_UNAVAILABLE when publishing without a mnemonic', async () => {
     const store = createRealCardanoStore({});
     await expect(store.publishCheckpoint(SAMPLE_CHECKPOINT)).rejects.toMatchObject({

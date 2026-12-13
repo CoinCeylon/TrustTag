@@ -30,9 +30,9 @@ export function createCardanoAnchorStore(env: NodeJS.ProcessEnv = process.env): 
     throw new TrustTagError('VALIDATION_FAILED', `Refusing non-preprod Cardano network: ${network}. Testnet only.`);
   }
   return createRealCardanoStore({
-    mnemonic: env.CARDANO_ANCHOR_MNEMONIC ?? env.CARDANO_OPERATOR_MNEMONIC,
-    anchorAddress: env.CARDANO_ANCHOR_ADDRESS,
-    blockfrostProjectId: env.BLOCKFROST_PROJECT_ID,
-    koiosBaseUrl: env.KOIOS_PREPROD_URL,
+    mnemonic: env.CARDANO_ANCHOR_MNEMONIC?.trim() || env.CARDANO_OPERATOR_MNEMONIC?.trim() || undefined,
+    anchorAddress: env.CARDANO_ANCHOR_ADDRESS?.trim() || undefined,
+    blockfrostProjectId: env.BLOCKFROST_PROJECT_ID?.trim() || undefined,
+    koiosBaseUrl: env.KOIOS_PREPROD_URL?.trim() || undefined,
   });
 }

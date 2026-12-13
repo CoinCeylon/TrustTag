@@ -119,28 +119,30 @@ function makeRecord(checkpoint: Checkpoint, txId: string, blockHeight?: number):
 /** Creates a live Cardano Preprod anchor store using Blockfrost (if configured) or Koios. */
 export function createRealCardanoStore(config: RealCardanoStoreConfig = {}): CardanoAnchorStore {
   const fetchFn = config.fetchFn ?? globalThis.fetch;
-  const koiosBase = (config.koiosBaseUrl ?? KOIOS_PREPROD_BASE).replace(/\/+$/, '');
-  const blockfrostBase = (config.blockfrostBaseUrl ?? BLOCKFROST_PREPROD_BASE).replace(/\/+$/, '');
+  const koiosBase = (config.koiosBaseUrl?.trim() || KOIOS_PREPROD_BASE).replace(/\/+$/, '');
+  const blockfrostBase = (config.blockfrostBaseUrl?.trim() || BLOCKFROST_PREPROD_BASE).replace(/\/+$/, '');
+  const blockfrostProjectId = config.blockfrostProjectId?.trim() || undefined;
+  const mnemonic = config.mnemonic?.trim() || undefined;
   const labelKey = String(ANCHOR_METADATA_LABEL);
 
   let cachedWallet: MeshWallet | null = null;
-  let cachedAddress: string | undefined = config.anchorAddress;
+  let cachedAddress: string | undefined = config.anchorAddress?.trim() || undefined;
 
   function makeProvider(): BlockfrostProvider | KoiosProvider {
-    return config.blockfrostProjectId
-      ? new BlockfrostProvider(config.blockfrostProjectId)
+    return blockfrostProjectId
+      ? new BlockfrostProvider(blockfrostProjectId)
       : new KoiosProvider('preprod');
   }
 
   async function getWallet(): Promise<MeshWallet> {
     if (cachedWallet) return cachedWallet;
-    if (!config.mnemonic) {
+    if (!mnemonic) {
       throw new TrustTagError(
         'CHAIN_UNAVAILABLE',
         'CARDANO_ANCHOR_MNEMONIC is required to publish checkpoints to Cardano Preprod.',
       );
     }
-    const words = config.mnemonic.trim().split(/\s+/).filter(Boolean);
+    const words = mnemonic.split(/\s+/).filter(Boolean);
     const provider = makeProvider();
     const wallet = new MeshWallet({
       networkId: 0,
@@ -156,7 +158,7 @@ export function createRealCardanoStore(config: RealCardanoStoreConfig = {}): Car
 
   async function resolveAnchorAddress(): Promise<string | undefined> {
     if (cachedAddress) return cachedAddress;
-    if (!config.mnemonic) return undefined;
+    if (!mnemonic) return undefined;
     const wallet = await getWallet();
     cachedAddress = await wallet.getChangeAddress();
     return cachedAddress;
@@ -215,7 +217,7 @@ export function createRealCardanoStore(config: RealCardanoStoreConfig = {}): Car
 
   async function listViaBlockfrost(contractAddress?: string): Promise<AnchoredCheckpoint[]> {
     const raw = await fetchJson(`${blockfrostBase}/metadata/txs/labels/${labelKey}?order=desc&count=50`, {
-      headers: { project_id: config.blockfrostProjectId ?? '' },
+      headers: { project_id: blockfrostProjectId ?? '' },
     });
     if (raw === null) return [];
     const parsed = BlockfrostLabelListSchema.safeParse(raw);
@@ -278,9 +280,9 @@ export function createRealCardanoStore(config: RealCardanoStoreConfig = {}): Car
   }
 
   async function getCheckpointByTx(txId: string): Promise<AnchoredCheckpoint | null> {
-    if (config.blockfrostProjectId) {
+    if (blockfrostProjectId) {
       const raw = await fetchJson(`${blockfrostBase}/txs/${txId}/metadata`, {
-        headers: { project_id: config.blockfrostProjectId },
+        headers: { project_id: blockfrostProjectId },
       });
       if (raw === null) return null;
       const parsed = BlockfrostTxMetadataSchema.safeParse(raw);
@@ -311,12 +313,12 @@ export function createRealCardanoStore(config: RealCardanoStoreConfig = {}): Car
     mode: 'real',
     publishCheckpoint,
     async listCheckpoints(contractAddress?: string): Promise<AnchoredCheckpoint[]> {
-      return config.blockfrostProjectId
+      return blockfrostProjectId
         ? listViaBlockfrost(contractAddress)
         : listViaKoios(contractAddress);
     },
     async getLatestCheckpoint(contractAddress?: string): Promise<AnchoredCheckpoint | null> {
-      const items = config.blockfrostProjectId
+      const items = blockfrostProjectId
         ? await listViaBlockfrost(contractAddress)
         : await listViaKoios(contractAddress);
       return items[0] ?? null;

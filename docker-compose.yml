@@ -132,7 +132,7 @@ services:
       CARDANO_ANCHOR_ADDRESS: ${CARDANO_ANCHOR_ADDRESS:-}
       CARDANO_ANCHOR_MNEMONIC: ${CARDANO_ANCHOR_MNEMONIC:-}
       BLOCKFROST_PROJECT_ID: ${BLOCKFROST_PROJECT_ID:-}
-      KOIOS_PREPROD_URL: ${KOIOS_PREPROD_URL:-}
+      KOIOS_PREPROD_URL: ${KOIOS_PREPROD_URL:-https://preprod.koios.rest/api/v1}
       ANCHOR_PORT: 4100
       ANCHOR_INTERVAL_MS: ${ANCHOR_INTERVAL_MS:-3600000}
     command: ["pnpm", "--filter", "@trusttag/anchor", "anchor:start"]
