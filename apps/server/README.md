@@ -57,6 +57,12 @@ pnpm --filter @trusttag/server typecheck  # src + test
 
 **Configuration.** On start the server loads the repo-root `.env` (copy `.env.example`) and validates it in `src/env.ts`: `WEB_BASE_URL`, `SERVER_PORT`, `DATABASE_URL`, `USE_MOCK_MIDNIGHT`, `ENABLE_CARDANO` (must be `false` in v1.1) and `MOCK_SMS`. A bad value stops the server with a message naming the variable (never its value). Variables already set in the shell win over `.env`.
 
+**Database.** `db:push` and `seed` also read the root `.env` (through `scripts/prisma.ts`). `DATABASE_URL=file:./dev.db` means `apps/server/prisma/dev.db`. First run: `db:push`, then `seed` (demo seller `nimmis-batiks` + 2 orders; safe to run twice). Tests use throwaway copies in the OS temp folder.
+
+**Mock ledger after a restart.** In mock mode the Midnight ledger lives in memory and starts empty. At startup the server re-registers every seller in the database on it, so existing sellers can take new deliveries. Deliveries and reviews from before the restart are not restored: start the demo with a new order.
+
+**Sign-up order.** `POST /sellers` calls Midnight `registerSeller` first and saves the seller only if that succeeds (120 s limit, else `503 CHAIN_UNAVAILABLE`; retrying is safe). In real mode that takes about 25 s.
+
 ## Important behaviour
 
 - **The review pass secret never touches the database or the logger.** It lives in a local variable in `relay.ts` for the delivery route, and in the mock SMS inbox (memory) when `MOCK_SMS=true`.

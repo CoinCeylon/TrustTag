@@ -10,11 +10,12 @@
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "typecheck": "prisma generate && tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
-    "db:push": "prisma db push",
+    "db:push": "tsx scripts/prisma.ts db push --skip-generate",
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
+    "@trusttag/midnight-client": "workspace:*",
     "@trusttag/shared": "workspace:*",
     "cors": "^2.8.5",
     "express": "^4.21.0",

@@ -7,9 +7,13 @@ import express, {
 } from "express";
 import { TrustTagError, type ErrorBody } from "@trusttag/shared";
 import { ZodError } from "zod";
+import type { MidnightClient } from "./chains.js";
+import type { PrismaClient } from "./db.js";
 import type { ServerEnv } from "./env.js";
 import type { Logger } from "./logger.js";
 import { healthRouter } from "./routes/health.js";
+import { ordersRouter } from "./routes/orders.js";
+import { sellersRouter } from "./routes/sellers.js";
 
 /** Largest JSON body accepted (review text is at most 1000 characters). */
 export const JSON_BODY_LIMIT = "100kb";
@@ -18,8 +22,11 @@ export const JSON_BODY_LIMIT = "100kb";
 export interface AppDeps {
   env: ServerEnv;
   logger: Logger;
-  /** Midnight client mode for /health. */
-  midnightMode: "real" | "mock";
+  prisma: PrismaClient;
+  /** Created once in chains.ts. */
+  midnight: MidnightClient;
+  /** Override the 120 s chain timeout (tests only). */
+  chainTimeoutMs?: number;
 }
 
 /** Builds the Express app without listening, so tests can use Supertest. */
@@ -31,7 +38,9 @@ export function createApp(deps: AppDeps): Express {
   app.use(requestLog(deps.logger));
 
   const api = express.Router();
-  api.use(healthRouter(deps.midnightMode));
+  api.use(healthRouter(deps.midnight.mode));
+  api.use(sellersRouter(deps));
+  api.use(ordersRouter(deps));
   app.use("/api", api);
 
   // No NOT_FOUND code exists in ERROR_CODES, so unknown routes get a bare 404.

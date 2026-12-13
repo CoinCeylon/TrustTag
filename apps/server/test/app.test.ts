@@ -3,12 +3,12 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { TrustTagError } from "@trusttag/shared";
 import { z } from "zod";
-import { createApp, errorHandler } from "../src/app.js";
-import { captureLogger, testEnv } from "./helpers.js";
+import { errorHandler } from "../src/app.js";
+import { captureLogger, makeTestApp, mockMidnight } from "./helpers.js";
 
 function makeApp(midnightMode: "real" | "mock" = "mock") {
-  const { logger, lines } = captureLogger();
-  return { app: createApp({ env: testEnv(), logger, midnightMode }), lines };
+  const midnight = { ...mockMidnight(), mode: midnightMode };
+  return makeTestApp({ midnight });
 }
 
 describe("GET /api/health", () => {
