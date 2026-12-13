@@ -1,2 +1,114 @@
-/** Express app, routes and error handler (Task 2). */
-export {};
+/** Express app: JSON body, CORS, request log, routes under /api, error handler. */
+import cors from "cors";
+import express, {
+  type ErrorRequestHandler,
+  type Express,
+  type RequestHandler,
+} from "express";
+import { TrustTagError, type ErrorBody } from "@trusttag/shared";
+import { ZodError } from "zod";
+import type { ServerEnv } from "./env.js";
+import type { Logger } from "./logger.js";
+import { healthRouter } from "./routes/health.js";
+
+/** Largest JSON body accepted (review text is at most 1000 characters). */
+export const JSON_BODY_LIMIT = "100kb";
+
+/** Everything the app needs; tests pass their own. */
+export interface AppDeps {
+  env: ServerEnv;
+  logger: Logger;
+  /** Midnight client mode for /health. */
+  midnightMode: "real" | "mock";
+}
+
+/** Builds the Express app without listening, so tests can use Supertest. */
+export function createApp(deps: AppDeps): Express {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(cors({ origin: deps.env.WEB_BASE_URL }));
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.use(requestLog(deps.logger));
+
+  const api = express.Router();
+  api.use(healthRouter(deps.midnightMode));
+  app.use("/api", api);
+
+  // No NOT_FOUND code exists in ERROR_CODES, so unknown routes get a bare 404.
+  app.use((_req, res) => {
+    res.sendStatus(404);
+  });
+  app.use(errorHandler(deps.logger));
+  return app;
+}
+
+/** Logs method, path (no query string, no body) and status of each request. */
+function requestLog(logger: Logger): RequestHandler {
+  return (req, res, next) => {
+    const start = Date.now();
+    res.on("finish", () => {
+      logger.info(
+        {
+          method: req.method,
+          path: req.originalUrl.split("?")[0],
+          status: res.statusCode,
+          ms: Date.now() - start,
+        },
+        "request",
+      );
+    });
+    next();
+  };
+}
+
+/** True for body-parser errors (malformed JSON, body too large). */
+function isBodyParserError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    typeof (err as { type: unknown }).type === "string" &&
+    (err as { type: string }).type.startsWith("entity.")
+  );
+}
+
+/** Formats zod issues as "field: message; field: message" (never echoes values). */
+function describeZodError(err: ZodError): string {
+  return err.issues
+    .map((issue) =>
+      issue.path.length > 0
+        ? `${issue.path.join(".")}: ${issue.message}`
+        : issue.message,
+    )
+    .join("; ");
+}
+
+/** Maps errors to the INTERFACES §6 error shape. Only 500s are logged, without the request body. */
+export function errorHandler(logger: Logger): ErrorRequestHandler {
+  return (err: unknown, _req, res, _next) => {
+    let error: TrustTagError;
+    if (err instanceof TrustTagError) {
+      error = err;
+    } else if (err instanceof ZodError) {
+      error = new TrustTagError("VALIDATION_FAILED", describeZodError(err));
+    } else if (isBodyParserError(err)) {
+      error = new TrustTagError(
+        "VALIDATION_FAILED",
+        "The request body is not valid JSON or is too large.",
+      );
+    } else {
+      logger.error(
+        {
+          err:
+            err instanceof Error
+              ? { name: err.name, message: err.message, stack: err.stack }
+              : String(err),
+        },
+        "unhandled error",
+      );
+      error = new TrustTagError("INTERNAL", "Something went wrong.");
+    }
+    const body: ErrorBody = error.toBody();
+    res.status(error.httpStatus).json(body);
+  };
+}

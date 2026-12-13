@@ -52,7 +52,10 @@ pnpm --filter @trusttag/server dev        # http://localhost:4000/api
 pnpm --filter @trusttag/server test
 pnpm --filter @trusttag/server db:push    # prisma db push
 pnpm --filter @trusttag/server seed       # demo data
+pnpm --filter @trusttag/server typecheck  # src + test
 ```
+
+**Configuration.** On start the server loads the repo-root `.env` (copy `.env.example`) and validates it in `src/env.ts`: `WEB_BASE_URL`, `SERVER_PORT`, `DATABASE_URL`, `USE_MOCK_MIDNIGHT`, `ENABLE_CARDANO` (must be `false` in v1.1) and `MOCK_SMS`. A bad value stops the server with a message naming the variable (never its value). Variables already set in the shell win over `.env`.
 
 ## Important behaviour
 
