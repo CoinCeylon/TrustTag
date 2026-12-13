@@ -103,4 +103,38 @@ describe("MockLedger", () => {
     ledger.getSellerState(SELLER).deliveryCount = 99;
     expect(ledger.getSellerState(SELLER).deliveryCount).toBe(0);
   });
+
+  it("snapshot() has the GET /api/dev/midnight-ledger shape", () => {
+    ledger.registerSeller(SELLER);
+    ledger.addCommitment(SELLER, C1);
+    ledger.submitReview({
+      sellerKey: SELLER,
+      commitment: C1,
+      nullifier: N1,
+      rating: 4,
+      reviewHash: HASH,
+    });
+    expect(ledger.snapshot()).toEqual({
+      reviews: [
+        {
+          index: 0,
+          sellerKey: SELLER,
+          nullifier: N1,
+          reviewHash: HASH,
+          rating: 4,
+        },
+      ],
+      sellers: [
+        {
+          sellerKey: SELLER,
+          state: {
+            registered: true,
+            deliveryCount: 1,
+            reviewCount: 1,
+            ratingSum: 4,
+          },
+        },
+      ],
+    });
+  });
 });

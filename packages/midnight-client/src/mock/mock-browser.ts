@@ -1,6 +1,6 @@
 /**
  * Browser functions that talk to TrustTag's server routes (docs/INTERFACES.md §4c, §6):
- * POST /midnight/submit-review and, in mock mode, GET /midnight/sellers/:sellerKey.
+ * POST /midnight/submit-review and, in mock mode, GET /dev/midnight-ledger.
  * Browser-safe: no Node APIs, no contract runtime. Never logs the secret.
  */
 import {
@@ -12,9 +12,13 @@ import {
   type SubmitStage,
 } from "@trusttag/shared";
 import {
-  OnChainSellerVerificationDataSchema,
+  MidnightLedgerSnapshotSchema,
+  type MidnightLedgerSnapshot,
+  type MidnightReviewRecord,
+  type MidnightSellerState,
   type OnChainSellerVerificationData,
 } from "../types.js";
+import { sellerReviewsIn, sellerStateIn } from "./ledger-snapshot.js";
 
 /** Where and how the browser functions reach the server. */
 export interface BrowserApiConfig {
@@ -71,22 +75,13 @@ export async function submitReviewViaServer(
     : { status: "error", message: "Unexpected answer from TrustTag." };
 }
 
-/** Reads one seller's public state from the server's mock ledger (mock mode only). */
-export async function readSellerOnChainViaServer(
-  sellerKey: Hex32,
-  config: BrowserApiConfig,
-): Promise<OnChainSellerVerificationData> {
-  if (!isHex32(sellerKey)) {
-    throw new TrustTagError(
-      "VALIDATION_FAILED",
-      "sellerKey must be 64 lowercase hex characters.",
-    );
-  }
+/** Fetches the whole mock ledger from GET /dev/midnight-ledger (mock mode only). */
+export async function fetchLedgerSnapshot(
+  config: Pick<BrowserApiConfig, "apiUrl" | "fetchFn">,
+): Promise<MidnightLedgerSnapshot> {
   let response: Response;
   try {
-    response = await config.fetchFn(
-      `${config.apiUrl}/midnight/sellers/${sellerKey}`,
-    );
+    response = await config.fetchFn(`${config.apiUrl}/dev/midnight-ledger`);
   } catch {
     throw new TrustTagError("CHAIN_UNAVAILABLE", OFFLINE_MESSAGE);
   }
@@ -97,7 +92,7 @@ export async function readSellerOnChainViaServer(
       errorMessage(body, response.status),
     );
   }
-  const parsed = OnChainSellerVerificationDataSchema.safeParse(body);
+  const parsed = MidnightLedgerSnapshotSchema.safeParse(body);
   if (!parsed.success) {
     throw new TrustTagError(
       "CHAIN_UNAVAILABLE",
@@ -105,6 +100,48 @@ export async function readSellerOnChainViaServer(
     );
   }
   return parsed.data;
+}
+
+/** One seller's public counters from the mock ledger. */
+export async function readSellerStateViaServer(
+  sellerKey: Hex32,
+  config: BrowserApiConfig,
+): Promise<MidnightSellerState> {
+  checkSellerKey(sellerKey);
+  return sellerStateIn(await fetchLedgerSnapshot(config), sellerKey);
+}
+
+/** One seller's review records from the mock ledger, in ledger order. */
+export async function readReviewsViaServer(
+  sellerKey: Hex32,
+  config: BrowserApiConfig,
+): Promise<MidnightReviewRecord[]> {
+  checkSellerKey(sellerKey);
+  return sellerReviewsIn(await fetchLedgerSnapshot(config), sellerKey);
+}
+
+/** Counters plus review hashes for P3's Verify panel (v1.1 shape), from one ledger read. */
+export async function readSellerOnChainViaServer(
+  sellerKey: Hex32,
+  config: BrowserApiConfig,
+): Promise<OnChainSellerVerificationData> {
+  checkSellerKey(sellerKey);
+  const snapshot = await fetchLedgerSnapshot(config);
+  return {
+    state: sellerStateIn(snapshot, sellerKey),
+    reviewHashes: sellerReviewsIn(snapshot, sellerKey).map((r) => r.reviewHash),
+    network: "mock",
+    contractAddress: "mock",
+  };
+}
+
+function checkSellerKey(sellerKey: string): void {
+  if (!isHex32(sellerKey)) {
+    throw new TrustTagError(
+      "VALIDATION_FAILED",
+      "sellerKey must be 64 lowercase hex characters.",
+    );
+  }
 }
 
 /** Returns a plain-English problem with the input, or null. Never mentions the secret's value. */

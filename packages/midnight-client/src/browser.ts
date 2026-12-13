@@ -1,6 +1,6 @@
 /**
  * @trusttag/midnight-client/browser (docs/INTERFACES.md §4c). Used by P5's review page and
- * P3's Verify panel. Browser-safe: never imports the server entry or the contract runtime.
+ * P3's Verify panel. readSellerOnChain is the v1.1 name P3's merged VerifyPanel already calls. Browser-safe: never imports the server entry or the contract runtime.
  * Mode from NEXT_PUBLIC_USE_MOCK_MIDNIGHT; server address from NEXT_PUBLIC_API_URL.
  */
 import {
@@ -10,15 +10,23 @@ import {
   type SubmitStage,
 } from "@trusttag/shared";
 import {
+  readReviewsViaServer,
   readSellerOnChainViaServer,
+  readSellerStateViaServer,
   submitReviewViaServer,
   type BrowserApiConfig,
   type SubmitReviewInput,
 } from "./mock/mock-browser.js";
-import type { OnChainSellerVerificationData } from "./types.js";
+import type {
+  MidnightReviewRecord,
+  MidnightSellerState,
+  OnChainSellerVerificationData,
+} from "./types.js";
 
 export type {
   Hex32,
+  MidnightReviewRecord,
+  MidnightSellerState,
   OnChainSellerVerificationData,
   SubmitReviewInput,
   SubmitReviewResult,
@@ -62,14 +70,36 @@ export async function submitReview(
   return submitReviewViaServer(input, onStage, apiConfig());
 }
 
-/** Reads one seller's public state straight from Midnight (mock: the server's mock ledger). */
+function browserReadsNotReady(): never {
+  throw new TrustTagError(
+    "CHAIN_UNAVAILABLE",
+    "Reading Midnight directly from the browser is not built yet (P2 step 4).",
+  );
+}
+
+/** Seller's public counters, read straight from Midnight (mock: the server's mock ledger). */
+export async function readSellerState(
+  sellerKey: Hex32,
+): Promise<MidnightSellerState> {
+  const config = apiConfig();
+  if (config.useMock) return readSellerStateViaServer(sellerKey, config);
+  return browserReadsNotReady();
+}
+
+/** This seller's review records in ledger order, read straight from Midnight. */
+export async function readReviews(
+  sellerKey: Hex32,
+): Promise<MidnightReviewRecord[]> {
+  const config = apiConfig();
+  if (config.useMock) return readReviewsViaServer(sellerKey, config);
+  return browserReadsNotReady();
+}
+
+/** Counters plus review hashes for the Verify panel, in one read (INTERFACES v1.1 name). */
 export async function readSellerOnChain(
   sellerKey: Hex32,
 ): Promise<OnChainSellerVerificationData> {
   const config = apiConfig();
   if (config.useMock) return readSellerOnChainViaServer(sellerKey, config);
-  throw new TrustTagError(
-    "CHAIN_UNAVAILABLE",
-    "Reading Midnight directly from the browser is not built yet (P2 step 4).",
-  );
+  return browserReadsNotReady();
 }

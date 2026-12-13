@@ -1,6 +1,6 @@
 /**
  * Types of the midnight-client public interface (docs/INTERFACES.md §4).
- * Shared types come from @trusttag/shared; the two below are not in shared on main yet.
+ * Shared types come from @trusttag/shared; the schemas below are not in shared on main yet.
  */
 import type {
   ChainRef,
@@ -26,28 +26,37 @@ export type {
 };
 
 /** One review as stored on the Midnight public ledger, in ledger order (index from 0). */
-export interface MidnightReviewRecord {
-  index: number;
-  sellerKey: Hex32;
-  nullifier: Hex32;
-  reviewHash: Hex32;
-  rating: number;
-}
+export const MidnightReviewRecordSchema = z.object({
+  index: z.number().int().nonnegative(),
+  sellerKey: Hex32Schema,
+  nullifier: Hex32Schema,
+  reviewHash: Hex32Schema,
+  rating: z.number().int().min(1).max(5),
+});
+export type MidnightReviewRecord = z.infer<typeof MidnightReviewRecordSchema>;
+
+/** Body of GET /api/dev/midnight-ledger (INTERFACES §6, mock mode only): the whole mock ledger. */
+export const MidnightLedgerSnapshotSchema = z.object({
+  reviews: z.array(MidnightReviewRecordSchema),
+  sellers: z.array(
+    z.object({ sellerKey: Hex32Schema, state: MidnightSellerStateSchema }),
+  ),
+});
+export type MidnightLedgerSnapshot = z.infer<
+  typeof MidnightLedgerSnapshotSchema
+>;
 
 /**
  * What the browser reads straight from Midnight for "Verify independently" (INTERFACES v1.1 §4b).
  * TODO: import from @trusttag/shared once P5's interfaces-v1.1 branch is merged.
  */
-export const OnChainSellerVerificationDataSchema = z.object({
-  state: MidnightSellerStateSchema,
-  reviewHashes: z.array(Hex32Schema).optional(),
-  blockHeight: z.number().int().nonnegative().optional(),
-  network: z.string().optional(),
-  contractAddress: z.string().optional(),
-});
-export type OnChainSellerVerificationData = z.infer<
-  typeof OnChainSellerVerificationDataSchema
->;
+export interface OnChainSellerVerificationData {
+  state: MidnightSellerState;
+  reviewHashes?: Hex32[];
+  blockHeight?: number;
+  network?: string;
+  contractAddress?: string;
+}
 
 /** Read-only view of the VerifiedBuyers ledger. Needs no secret. */
 export interface MidnightReader {

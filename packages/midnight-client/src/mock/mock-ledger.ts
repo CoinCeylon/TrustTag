@@ -3,7 +3,11 @@
  * contracts/midnight/src/verified-buyers.compact. Lives in the server process only.
  */
 import { TrustTagError, type ChainRef, type Hex32 } from "@trusttag/shared";
-import type { MidnightReviewRecord, MidnightSellerState } from "../types.js";
+import type {
+  MidnightLedgerSnapshot,
+  MidnightReviewRecord,
+  MidnightSellerState,
+} from "../types.js";
 
 /** Contract error messages, word for word, so mock and real errors read the same. */
 export const CONTRACT_ERRORS = {
@@ -112,6 +116,17 @@ export class MockLedger {
   findReview(nullifier: Hex32): MidnightReviewRecord | undefined {
     const record = this.reviewLog.find((r) => r.nullifier === nullifier);
     return record ? { ...record } : undefined;
+  }
+
+  /** The whole ledger, in the GET /api/dev/midnight-ledger shape (copies). */
+  snapshot(): MidnightLedgerSnapshot {
+    return {
+      reviews: this.listReviews(),
+      sellers: [...this.sellers.entries()].map(([sellerKey, state]) => ({
+        sellerKey,
+        state: { ...state },
+      })),
+    };
   }
 
   private nextTx(): ChainRef {

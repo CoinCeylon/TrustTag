@@ -8,17 +8,24 @@ import {
   type SubmitStage,
 } from "@trusttag/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readSellerOnChain, submitReview } from "../src/browser.js";
+import {
+  readReviews,
+  readSellerOnChain,
+  readSellerState,
+  submitReview,
+} from "../src/browser.js";
 import { createMockMidnightClient } from "../src/mock/mock-client.js";
 import {
+  readReviewsViaServer,
   readSellerOnChainViaServer,
+  readSellerStateViaServer,
   submitReviewViaServer,
   type BrowserApiConfig,
 } from "../src/mock/mock-browser.js";
 import { MockLedger } from "../src/mock/mock-ledger.js";
+import { API, fakeServer } from "./fake-server.js";
 import type { MidnightClient } from "../src/types.js";
 
-const API = "http://test.local/api";
 const SLUG = "nimmis-batiks";
 const SELLER = sellerKeyFromSlug(SLUG);
 const HASH5 = hashReview({
@@ -27,48 +34,15 @@ const HASH5 = hashReview({
   text: "Lovely saree!",
 });
 
-/** A fake fetch that behaves like P4's two routes, backed by a mock client. */
-function fakeServer(client: MidnightClient): typeof fetch {
-  return async (url, init) => {
-    const path = String(url).replace(API, "");
-    if (path === "/midnight/submit-review" && init?.method === "POST") {
-      const body = ServerSubmitReviewInput.safeParse(
-        JSON.parse(String(init.body)),
-      );
-      if (!body.success) {
-        return Response.json(
-          { error: { code: "VALIDATION_FAILED", message: "Bad body." } },
-          { status: 400 },
-        );
-      }
-      return Response.json(await client.submitReviewServerSide(body.data));
-    }
-    const match = /^\/midnight\/sellers\/([0-9a-f]{64})$/.exec(path);
-    if (match?.[1]) {
-      return Response.json({
-        state: await client.getSellerState(match[1]),
-        reviewHashes: (await client.listReviews())
-          .filter((r) => r.sellerKey === match[1])
-          .map((r) => r.reviewHash),
-        network: "mock",
-        contractAddress: client.contractAddress,
-      });
-    }
-    return Response.json(
-      { error: { code: "SELLER_NOT_FOUND", message: "Not here." } },
-      { status: 404 },
-    );
-  };
-}
-
 describe("browser functions over the server routes", () => {
   let client: MidnightClient;
   let config: BrowserApiConfig;
   let secret: string;
 
   beforeEach(async () => {
-    client = createMockMidnightClient(new MockLedger());
-    config = { apiUrl: API, fetchFn: fakeServer(client), provingDelayMs: 0 };
+    const ledger = new MockLedger();
+    client = createMockMidnightClient(ledger);
+    config = { apiUrl: API, fetchFn: fakeServer(ledger), provingDelayMs: 0 };
     await client.registerSeller(SELLER);
     secret = newReviewPassSecret();
     await client.addCommitment(
@@ -164,6 +138,50 @@ describe("browser functions over the server routes", () => {
     ).toBe("error");
   });
 
+  it("readSellerState / readReviews read the design route GET /dev/midnight-ledger", async () => {
+    const fetchFn = vi.fn(config.fetchFn);
+    const cfg = { ...config, fetchFn };
+    await submitReviewViaServer(
+      { sellerKey: SELLER, secret, rating: 5, reviewHash: HASH5 },
+      undefined,
+      cfg,
+    );
+    expect(await readSellerStateViaServer(SELLER, cfg)).toEqual({
+      registered: true,
+      deliveryCount: 1,
+      reviewCount: 1,
+      ratingSum: 5,
+    });
+    expect(await readReviewsViaServer(SELLER, cfg)).toEqual([
+      {
+        index: 0,
+        sellerKey: SELLER,
+        nullifier: client.computeNullifier(secret),
+        reviewHash: HASH5,
+        rating: 5,
+      },
+    ]);
+    expect(
+      await readReviewsViaServer(sellerKeyFromSlug("nobody"), cfg),
+    ).toEqual([]);
+    expect(fetchFn).toHaveBeenLastCalledWith(`${API}/dev/midnight-ledger`);
+  });
+
+  it("reads fail with CHAIN_UNAVAILABLE when the route is missing or odd", async () => {
+    const notFound: typeof fetch = async () =>
+      Response.json(
+        { error: { code: "INTERNAL", message: "Not mock mode." } },
+        { status: 404 },
+      );
+    await expect(
+      readSellerStateViaServer(SELLER, { ...config, fetchFn: notFound }),
+    ).rejects.toThrow("Not mock mode.");
+    const odd: typeof fetch = async () => Response.json({ reviews: "?" });
+    await expect(
+      readReviewsViaServer(SELLER, { ...config, fetchFn: odd }),
+    ).rejects.toThrow(TrustTagError);
+  });
+
   it("readSellerOnChainViaServer returns counters and review hashes", async () => {
     await submitReviewViaServer(
       { sellerKey: SELLER, secret, rating: 5, reviewHash: HASH5 },
@@ -198,8 +216,7 @@ describe("@trusttag/midnight-client/browser entry", () => {
     vi.useFakeTimers();
     vi.stubEnv("NEXT_PUBLIC_USE_MOCK_MIDNIGHT", "true");
     vi.stubEnv("NEXT_PUBLIC_API_URL", `${API}/`);
-    const client = createMockMidnightClient(new MockLedger());
-    const fetchFn = vi.fn(fakeServer(client));
+    const fetchFn = vi.fn(fakeServer(new MockLedger()));
     vi.stubGlobal("fetch", fetchFn);
 
     const stages: SubmitStage[] = [];
@@ -225,15 +242,29 @@ describe("@trusttag/midnight-client/browser entry", () => {
     );
   });
 
-  it("readSellerOnChain is not available in real mode yet", async () => {
+  it("browser reads use the mock ledger route in mock mode", async () => {
+    vi.stubEnv("NEXT_PUBLIC_USE_MOCK_MIDNIGHT", "true");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", API);
+    const ledger = new MockLedger();
+    ledger.registerSeller(SELLER);
+    vi.stubGlobal("fetch", fakeServer(ledger));
+    expect((await readSellerState(SELLER)).registered).toBe(true);
+    expect(await readReviews(SELLER)).toEqual([]);
+    expect((await readSellerOnChain(SELLER)).reviewHashes).toEqual([]);
+  });
+
+  it("browser reads are not available in real mode yet", async () => {
     vi.stubEnv("NEXT_PUBLIC_USE_MOCK_MIDNIGHT", "false");
     await expect(readSellerOnChain(SELLER)).rejects.toThrow(/step 4/);
+    await expect(readSellerState(SELLER)).rejects.toThrow(/step 4/);
+    await expect(readReviews(SELLER)).rejects.toThrow(/step 4/);
   });
 
   it("never pulls in the server entry or the contract runtime", () => {
     for (const file of [
       "../src/browser.ts",
       "../src/mock/mock-browser.ts",
+      "../src/mock/ledger-snapshot.ts",
       "../src/types.ts",
     ]) {
       const source = readFileSync(new URL(file, import.meta.url), "utf8");
