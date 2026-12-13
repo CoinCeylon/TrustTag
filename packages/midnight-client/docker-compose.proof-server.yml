@@ -1,0 +1,24 @@
+# Midnight proof server for local development (root script: `pnpm proof-server`).
+# It turns "I know a secret that fits this circuit" into a zero-knowledge proof.
+# Version pinned by P1 (contracts/midnight/README.md → Versions); must match the
+# contract's Compact toolchain and Midnight.js. Never use `latest`.
+# Docs: https://docs.midnight.network/guides/local-proving
+services:
+  proof-server:
+    image: midnightntwrk/proof-server:9.0.2
+    container_name: trusttag-proof-server
+    ports:
+      # 127.0.0.1 only: the proof server has no login and no TLS.
+      - "127.0.0.1:6300:6300"
+    environment:
+      # Debug logs that explain why a proof request was rejected.
+      MIDNIGHT_PROOF_SERVER_VERBOSE: "true"
+    volumes:
+      # Keeps downloaded proving parameters between restarts (faster start).
+      - proof-server-params:/var/cache/midnight/zk-params
+    # No healthcheck: the image has no curl/wget. Check from your machine with
+    # `curl http://localhost:6300/health` (see README → Proof server setup).
+    restart: unless-stopped
+
+volumes:
+  proof-server-params:

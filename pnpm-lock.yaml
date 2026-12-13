@@ -190,6 +190,67 @@ importers:
         specifier: ^3.0.0
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
 
+  packages/midnight-client:
+    dependencies:
+      '@midnight-ntwrk/compact-runtime':
+        specifier: 0.22.0
+        version: 0.22.0
+      '@midnightntwrk/midnight-js-contracts':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@midnightntwrk/midnight-js-http-client-proof-provider':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@midnightntwrk/midnight-js-indexer-public-data-provider':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@midnightntwrk/midnight-js-node-zk-config-provider':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@midnightntwrk/midnight-js-protocol':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@midnightntwrk/midnight-js-types':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@midnightntwrk/testkit-js':
+        specifier: 6.0.0
+        version: 6.0.0(@effect/platform@0.97.2(effect@3.22.6))(bare-buffer@3.7.4)(tar-stream@3.3.0(bare-buffer@3.7.4))
+      '@midnightntwrk/wallet-sdk':
+        specifier: 2.0.1
+        version: 2.0.1(@effect/platform@0.97.2(effect@3.22.6))(tar-stream@3.3.0(bare-buffer@3.7.4))(testcontainers@12.2.2(bare-buffer@3.7.4))(ws@8.23.2)
+      '@noble/hashes':
+        specifier: ^1.8.2
+        version: 1.8.2
+      '@trusttag/midnight-contract':
+        specifier: workspace:*
+        version: link:../../contracts/midnight
+      '@trusttag/shared':
+        specifier: workspace:*
+        version: link:../shared
+      pino:
+        specifier: ^9.14.0
+        version: 9.14.0
+      ws:
+        specifier: ^8.23.2
+        version: 8.23.2
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+
   packages/shared:
     dependencies:
       '@noble/hashes':

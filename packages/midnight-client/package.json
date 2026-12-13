@@ -1,0 +1,51 @@
+{
+  "name": "@trusttag/midnight-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "check:preview": "tsc -p tsconfig.json && node dist/cli/check-preview.js",
+    "smoke:preview": "tsc -p tsconfig.json && node dist/cli/smoke-preview.js",
+    "wallet:sync": "tsc -p tsconfig.json && node dist/cli/wallet-sync.js",
+    "bench:preview": "tsc -p tsconfig.json && node dist/cli/bench-preview.js"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
+    "@midnightntwrk/midnight-js-contracts": "6.0.0",
+    "@midnightntwrk/midnight-js-http-client-proof-provider": "6.0.0",
+    "@midnightntwrk/midnight-js-indexer-public-data-provider": "6.0.0",
+    "@midnightntwrk/midnight-js-node-zk-config-provider": "6.0.0",
+    "@midnightntwrk/midnight-js-protocol": "6.0.0",
+    "@midnightntwrk/midnight-js-types": "6.0.0",
+    "@midnightntwrk/testkit-js": "6.0.0",
+    "@midnightntwrk/wallet-sdk": "2.0.1",
+    "@noble/hashes": "^1.8.2",
+    "@trusttag/midnight-contract": "workspace:*",
+    "@trusttag/shared": "workspace:*",
+    "pino": "^9.14.0",
+    "ws": "^8.23.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}
