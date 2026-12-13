@@ -39,12 +39,12 @@ const STEPS: readonly { stage: SubmitStage; label: string; hint: string }[] = [
   {
     stage: "proving",
     label: "Proving you're a real buyer",
-    hint: "A zero-knowledge proof shows your link is real without saying who you are. This takes the longest.",
+    hint: "A zero-knowledge proof shows your link is real without saying who you are.",
   },
   {
     stage: "submitting",
     label: "Recording on Midnight",
-    hint: "Sending the proof and your rating to the blockchain.",
+    hint: "Sending the proof and your rating to the blockchain. This takes about 20 seconds.",
   },
   {
     stage: "confirming",

@@ -37,8 +37,11 @@ export type {
 
 const DEFAULT_API_URL = "http://localhost:4000/api";
 const MOCK_PROVING_DELAY_MS = 1500;
-/** Typical share of a real server-side submit spent proving (tuned in P2 step 5). */
-const REAL_PROVING_ESTIMATE_MS = 15_000;
+/**
+ * Proof time inside a real server-side submit: median 3.8 s of a 24.0 s review on Preview
+ * (bench:preview, 5 runs, 2026-12-13). The rest is Midnight confirming the transaction.
+ */
+const REAL_PROVING_ESTIMATE_MS = 4_000;
 
 /**
  * Reads the public env vars. Next.js replaces `process.env.NEXT_PUBLIC_*` at build time;
