@@ -11,9 +11,14 @@ import type { MidnightClient } from "./chains.js";
 import type { PrismaClient } from "./db.js";
 import type { ServerEnv } from "./env.js";
 import type { Logger } from "./logger.js";
+import { courierRouter } from "./routes/courier.js";
+import { devSmsRouter } from "./routes/dev-sms.js";
 import { healthRouter } from "./routes/health.js";
+import { midnightRouter } from "./routes/midnight.js";
 import { ordersRouter } from "./routes/orders.js";
+import { reviewsRouter } from "./routes/reviews.js";
 import { sellersRouter } from "./routes/sellers.js";
+import { SmsInbox } from "./services/sms.js";
 
 /** Largest JSON body accepted (review text is at most 1000 characters). */
 export const JSON_BODY_LIMIT = "100kb";
@@ -27,6 +32,10 @@ export interface AppDeps {
   midnight: MidnightClient;
   /** Override the 120 s chain timeout (tests only). */
   chainTimeoutMs?: number;
+  /** Demo SMS inbox; created here when MOCK_SMS=true and none is passed. */
+  sms?: SmsInbox | null;
+  /** Override how long POST /reviews waits for the indexer (tests only). */
+  ledgerWaitMs?: number;
 }
 
 /** Builds the Express app without listening, so tests can use Supertest. */
@@ -37,10 +46,21 @@ export function createApp(deps: AppDeps): Express {
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(requestLog(deps.logger));
 
+  const sms =
+    deps.sms !== undefined
+      ? deps.sms
+      : deps.env.MOCK_SMS
+        ? new SmsInbox()
+        : null;
+
   const api = express.Router();
   api.use(healthRouter(deps.midnight.mode));
   api.use(sellersRouter(deps));
   api.use(ordersRouter(deps));
+  api.use(courierRouter({ ...deps, sms, webBaseUrl: deps.env.WEB_BASE_URL }));
+  api.use(devSmsRouter(sms));
+  api.use(midnightRouter(deps));
+  api.use(reviewsRouter(deps));
   app.use("/api", api);
 
   // No NOT_FOUND code exists in ERROR_CODES, so unknown routes get a bare 404.
