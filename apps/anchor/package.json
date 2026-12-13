@@ -17,7 +17,9 @@
     "test": "vitest run",
     "anchor:once": "tsx src/cli/run-anchor.ts --once",
     "anchor:start": "tsx src/cli/run-anchor.ts",
-    "anchor:wallet": "tsx src/cli/wallet.ts"
+    "anchor:wallet": "tsx src/cli/wallet.ts",
+    "anchor:verify": "tsx src/cli/verify.ts",
+    "check:one-way": "tsx src/cli/check-one-way.ts"
   },
   "dependencies": {
     "@meshsdk/core": "^2.0.1",
