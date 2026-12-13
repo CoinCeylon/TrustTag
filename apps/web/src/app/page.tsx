@@ -9,6 +9,7 @@ const T = STRINGS.landing;
 /** "/" */
 export default function LandingPage() {
   const demoLinks = [
+    { href: "/demo", label: T.demoLinks.guide },
     { href: `/s/${DEMO_SELLER.slug}`, label: T.demoLinks.trustPage },
     { href: `/dashboard/${DEMO_SELLER.slug}`, label: T.demoLinks.dashboard },
     { href: "/rider", label: T.demoLinks.rider },
@@ -24,12 +25,20 @@ export default function LandingPage() {
           <span className="text-accent">{T.titleAccent}</span>
         </h1>
         <p className="mt-3 text-lg text-white/85">{T.lead}</p>
-        <Link
-          href="/signup"
-          className="mt-5 inline-flex rounded-xl bg-accent px-5 py-3 font-bold text-ink shadow-md transition-colors hover:bg-accent-dark"
-        >
-          {T.cta}
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/signup"
+            className="inline-flex rounded-xl bg-accent px-5 py-3 font-bold text-ink shadow-md transition-colors hover:bg-accent-dark"
+          >
+            {T.cta}
+          </Link>
+          <Link
+            href="/demo"
+            className="inline-flex rounded-xl border border-white px-5 py-3 font-bold text-white transition-colors hover:bg-white/10"
+          >
+            {T.demoGuideCta}
+          </Link>
+        </div>
       </section>
 
       <Card>

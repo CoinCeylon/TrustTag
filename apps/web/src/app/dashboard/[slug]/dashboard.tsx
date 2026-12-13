@@ -15,6 +15,7 @@ import {
 } from "@/lib/api";
 import { STRINGS } from "@/lib/strings";
 import { useApi } from "@/lib/use-api";
+import { ConnectShop } from "./connect-shop";
 import { OrderForm } from "./order-form";
 import { OrdersTable } from "./orders-table";
 import { ReviewReplies, type ReviewFilter } from "./review-replies";
@@ -309,7 +310,10 @@ export function Dashboard({ slug }: { slug: string }) {
       ) : null}
 
       {tab === "share" ? (
-        <SharePanel slug={slug} name={seller.data.name} />
+        <>
+          <SharePanel slug={slug} name={seller.data.name} />
+          <ConnectShop slug={slug} />
+        </>
       ) : null}
     </div>
   );

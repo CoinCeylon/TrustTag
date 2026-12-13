@@ -4,6 +4,11 @@
   It is plain HTML on purpose, like a real small shop's site, and adds TrustTag with the same
   one line the seller copies from their dashboard (search for "widget.js" below).
   Served at /demo-shop (see the rewrite in next.config.ts).
+
+  Webhook demo (v1.2): "Buy now" plays the shop's own order system. It sends the order to
+  TrustTag's POST /integrations/orders (in real life the shop's server does this) and hands the
+  parcel to the demo courier (/demo-courier.html) through localStorage.
+  Options: ?seller=<slug> (default nimmis-batiks), ?api=<TrustTag API URL>.
 -->
 <html lang="en">
   <head>
@@ -113,12 +118,82 @@
         margin-top: 10px;
         display: inline-block;
         font:
-          14px system-ui,
+          600 14px system-ui,
           sans-serif;
-        background: #25d366;
+        background: var(--clay);
         color: #fff;
-        padding: 6px 12px;
+        padding: 7px 16px;
+        border: 0;
         border-radius: 999px;
+        cursor: pointer;
+      }
+      .order:hover {
+        background: #6f2f0e;
+      }
+      dialog {
+        border: 0;
+        border-radius: 14px;
+        padding: 22px;
+        width: min(92vw, 380px);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: rgba(43, 33, 24, 0.45);
+      }
+      dialog h2 {
+        margin: 0 0 4px;
+        font: 600 20px Georgia, serif;
+      }
+      dialog label {
+        display: block;
+        margin-top: 12px;
+        font-weight: 600;
+      }
+      dialog input,
+      dialog textarea {
+        width: 100%;
+        margin-top: 4px;
+        padding: 8px 10px;
+        border: 1px solid #d9cbb8;
+        border-radius: 8px;
+        font: inherit;
+      }
+      dialog .actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 16px;
+      }
+      dialog .ghost {
+        background: none;
+        border: 1px solid #d9cbb8;
+        color: var(--ink);
+        padding: 7px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .toast {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        max-width: 340px;
+        background: #15201f;
+        color: #fff;
+        padding: 12px 14px;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        font:
+          13px/1.45 system-ui,
+          sans-serif;
+      }
+      .toast b {
+        color: #e0a526;
+      }
+      .toast.error b {
+        color: #f8b4a0;
       }
       aside h2 {
         margin: 0 0 10px;
@@ -143,8 +218,10 @@
   </head>
   <body>
     <div class="demo-note">
-      Demo website for the TrustTag pitch. The "What buyers say" box is the real
-      TrustTag widget, added with one line of code.
+      Demo website for the TrustTag pitch. "Buy now" sends the order to TrustTag
+      automatically (webhook). The "What buyers say" box is the real TrustTag
+      widget, added with one line of code.
+      <a href="/demo-courier.html" target="_blank">Open the courier's system</a> ·
       <a href="/">Back to TrustTag</a>
     </div>
 
@@ -172,7 +249,7 @@
           <div class="info">
             <h3>Sunset batik saree</h3>
             <div class="price">LKR 8,500</div>
-            <span class="order">Order on WhatsApp</span>
+            <button type="button" class="order">Buy now</button>
           </div>
         </article>
         <article class="product">
@@ -190,7 +267,7 @@
           <div class="info">
             <h3>Lotus pond shirt</h3>
             <div class="price">LKR 3,200</div>
-            <span class="order">Order on WhatsApp</span>
+            <button type="button" class="order">Buy now</button>
           </div>
         </article>
         <article class="product">
@@ -207,7 +284,7 @@
           <div class="info">
             <h3>Leaf print sarong</h3>
             <div class="price">LKR 2,500</div>
-            <span class="order">Order on WhatsApp</span>
+            <button type="button" class="order">Buy now</button>
           </div>
         </article>
         <article class="product">
@@ -225,7 +302,7 @@
           <div class="info">
             <h3>Peacock wall hanging</h3>
             <div class="price">LKR 4,900</div>
-            <span class="order">Order on WhatsApp</span>
+            <button type="button" class="order">Buy now</button>
           </div>
         </article>
       </section>
@@ -237,9 +314,159 @@
           can't edit or delete them.
         </p>
         <script src="/widget.js" data-seller="nimmis-batiks" async></script>
+        <script>
+          // Demo: ?seller=<slug> shows that seller's reviews (runs before the async widget).
+          (function () {
+            var slug = new URLSearchParams(location.search).get("seller");
+            var line = document.querySelector("script[data-seller]");
+            if (slug && line) line.setAttribute("data-seller", slug);
+          })();
+        </script>
       </aside>
     </main>
 
     <footer>© Nimmi's Batiks · Kandy, Sri Lanka</footer>
+
+    <dialog id="checkout">
+      <form method="dialog" id="checkout-form">
+        <h2 id="checkout-item">Checkout</h2>
+        <div id="checkout-price"></div>
+        <label
+          >Phone (for delivery)
+          <input name="phone" required minlength="9" maxlength="15" value="0771234567"
+        /></label>
+        <label
+          >Delivery address
+          <textarea name="address" required minlength="5" maxlength="300" rows="2">
+12 Temple Road, Kandy</textarea
+          ></label>
+        <p style="margin: 12px 0 0; color: #7a6a5c">
+          Cash on delivery · Lanka Express courier
+        </p>
+        <div class="actions">
+          <button type="button" class="ghost" id="checkout-cancel">Cancel</button>
+          <button type="submit" class="order" id="checkout-submit">
+            Place order
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      // The shop's own order system (demo). Plain browser JavaScript, like the rest of this page.
+      (function () {
+        "use strict";
+        var params = new URLSearchParams(location.search);
+        var seller = params.get("seller") || "nimmis-batiks";
+        var api = (
+          params.get("api") ||
+          location.protocol + "//" + location.hostname + ":4000/api"
+        ).replace(/\/+$/, "");
+        var HANDOFF_KEY = "demo-courier-parcels";
+
+        var dialog = document.getElementById("checkout");
+        var form = document.getElementById("checkout-form");
+        var submit = document.getElementById("checkout-submit");
+        var current = null;
+
+        function toast(html, isError) {
+          var old = document.querySelector(".toast");
+          if (old) old.remove();
+          var el = document.createElement("div");
+          el.className = "toast" + (isError ? " error" : "");
+          el.innerHTML = html;
+          document.body.appendChild(el);
+          setTimeout(function () {
+            el.remove();
+          }, 9000);
+        }
+
+        function priceOf(card) {
+          return parseInt(
+            card.querySelector(".price").textContent.replace(/[^0-9]/g, ""),
+            10,
+          );
+        }
+
+        document.querySelectorAll(".product .order").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var card = btn.closest(".product");
+            current = {
+              item: card.querySelector("h3").textContent.trim(),
+              priceLkr: priceOf(card),
+            };
+            document.getElementById("checkout-item").textContent = current.item;
+            document.getElementById("checkout-price").textContent =
+              "LKR " + current.priceLkr.toLocaleString("en-US");
+            dialog.showModal();
+          });
+        });
+
+        document
+          .getElementById("checkout-cancel")
+          .addEventListener("click", function () {
+            dialog.close();
+          });
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          if (!current) return;
+          var orderNumber =
+            "NB-" + String(Math.floor(1000 + Math.random() * 9000));
+          var body = {
+            sellerSlug: seller,
+            externalOrderId: orderNumber,
+            item: current.item,
+            priceLkr: current.priceLkr,
+            buyerPhone: form.phone.value.trim(),
+            deliveryAddress: form.address.value.trim(),
+          };
+          submit.disabled = true;
+          fetch(api + "/integrations/orders", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          })
+            .then(function (res) {
+              return res.json().then(function (json) {
+                if (!res.ok) {
+                  throw new Error(
+                    (json && json.error && json.error.message) ||
+                      "HTTP " + res.status,
+                  );
+                }
+                return json;
+              });
+            })
+            .then(function () {
+              // Hand the parcel to the courier (only what a courier label needs, no phone).
+              var parcels = JSON.parse(
+                localStorage.getItem(HANDOFF_KEY) || "[]",
+              );
+              parcels.unshift({
+                sellerSlug: seller,
+                shopName: "Nimmi's Batiks",
+                externalOrderId: orderNumber,
+                item: current.item,
+                status: "in_transit",
+              });
+              localStorage.setItem(HANDOFF_KEY, JSON.stringify(parcels));
+              dialog.close();
+              toast(
+                "<b>Order " +
+                  orderNumber +
+                  " placed.</b><br>Shop system → TrustTag webhook sent. " +
+                  "It is now on the seller's TrustTag dashboard.",
+              );
+            })
+            .catch(function (err) {
+              toast("<b>Could not reach TrustTag.</b><br>" + err.message, true);
+            })
+            .then(function () {
+              submit.disabled = false;
+            });
+        });
+      })();
+    </script>
   </body>
 </html>

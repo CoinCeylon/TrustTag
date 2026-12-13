@@ -1,0 +1,262 @@
+<!doctype html>
+<!--
+  Demo only: the courier company's own tracking system ("Lanka Express"), for the v1.2 webhook
+  demo. It is not part of TrustTag. Parcels arrive from the demo shop (/demo-shop) through
+  localStorage. "Mark delivered" sends TrustTag's POST /integrations/delivery-events, as a real
+  courier's server would. The rider never opens TrustTag.
+  Options: ?api=<TrustTag API URL> (default: this host, port 4000).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>Lanka Express · Dispatch</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        background: #f1f3f6;
+        color: #1c2430;
+      }
+      .demo-note {
+        background: #1f4e79;
+        color: #fff;
+        font-size: 13px;
+        padding: 8px 16px;
+        text-align: center;
+      }
+      .demo-note a {
+        color: #fff;
+      }
+      header {
+        background: #d62828;
+        color: #fff;
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0.3px;
+      }
+      header span {
+        font-size: 13px;
+        opacity: 0.85;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      .parcel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #fff;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      .parcel b {
+        font-size: 15px;
+      }
+      .meta {
+        color: #5a6472;
+        font-size: 13px;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #fff3cd;
+        color: #7a5b00;
+      }
+      .badge.done {
+        background: #dcfce7;
+        color: #166534;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font: 600 14px system-ui, sans-serif;
+        background: #d62828;
+        color: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:disabled {
+        background: #9aa3ae;
+        cursor: wait;
+      }
+      .empty {
+        background: #fff;
+        border-radius: 10px;
+        padding: 18px;
+        color: #5a6472;
+      }
+      .log {
+        margin-top: 4px;
+        font-size: 12px;
+        color: #166534;
+      }
+      .log.error {
+        color: #b42318;
+      }
+      .clear {
+        background: none;
+        color: #5a6472;
+        padding: 0;
+        font-weight: 400;
+        text-decoration: underline;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-note">
+      Demo: a courier company's own system, not TrustTag. "Mark delivered" sends
+      TrustTag a delivery webhook. <a href="/demo-shop" target="_blank">Open the shop</a>
+    </div>
+    <header>
+      <h1>Lanka Express · Dispatch</h1>
+      <span>Rider: Kasun · Kandy route</span>
+    </header>
+    <main>
+      <h2>Parcels on today's route</h2>
+      <div id="list"></div>
+      <button type="button" class="clear" id="clear">Clear the route</button>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+        var params = new URLSearchParams(location.search);
+        var api = (
+          params.get("api") ||
+          location.protocol + "//" + location.hostname + ":4000/api"
+        ).replace(/\/+$/, "");
+        var COURIER_ID = "mock-courier-1";
+        var KEY = "demo-courier-parcels";
+        var list = document.getElementById("list");
+        var busy = {};
+        var notes = {};
+
+        function load() {
+          return JSON.parse(localStorage.getItem(KEY) || "[]");
+        }
+        function save(parcels) {
+          localStorage.setItem(KEY, JSON.stringify(parcels));
+        }
+        function text(tag, className, value) {
+          var el = document.createElement(tag);
+          if (className) el.className = className;
+          el.textContent = value;
+          return el;
+        }
+
+        function render() {
+          var parcels = load();
+          list.textContent = "";
+          if (parcels.length === 0) {
+            list.appendChild(
+              text("div", "empty", "No parcels yet. Buy something in the demo shop."),
+            );
+            return;
+          }
+          parcels.forEach(function (p) {
+            var row = document.createElement("div");
+            row.className = "parcel";
+            var info = document.createElement("div");
+            info.appendChild(text("b", "", p.externalOrderId + " · " + p.item));
+            info.appendChild(text("div", "meta", "From " + p.shopName));
+            var delivered = p.status === "delivered";
+            info.appendChild(
+              text("span", "badge" + (delivered ? " done" : ""), delivered ? "Delivered" : "In transit"),
+            );
+            var note = notes[p.externalOrderId];
+            if (note) info.appendChild(text("div", "log" + (note.error ? " error" : ""), note.text));
+            row.appendChild(info);
+            if (!delivered) {
+              var btn = text("button", "", busy[p.externalOrderId] ? "Sending…" : "Mark delivered");
+              btn.type = "button";
+              btn.disabled = !!busy[p.externalOrderId];
+              btn.addEventListener("click", function () {
+                deliver(p);
+              });
+              row.appendChild(btn);
+            }
+            list.appendChild(row);
+          });
+        }
+
+        function deliver(parcel) {
+          var id = parcel.externalOrderId;
+          busy[id] = true;
+          notes[id] = { text: "Courier system → TrustTag webhook sent. Saving proof on Midnight…" };
+          render();
+          fetch(api + "/integrations/delivery-events", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              sellerSlug: parcel.sellerSlug,
+              externalOrderId: id,
+              courierId: COURIER_ID,
+              deliveredAt: new Date().toISOString(),
+            }),
+          })
+            .then(function (res) {
+              return res.json().then(function (json) {
+                if (!res.ok) {
+                  throw new Error((json && json.error && json.error.message) || "HTTP " + res.status);
+                }
+                return json;
+              });
+            })
+            .then(function () {
+              var parcels = load();
+              parcels.forEach(function (p) {
+                if (p.externalOrderId === id) p.status = "delivered";
+              });
+              save(parcels);
+              notes[id] = { text: "TrustTag confirmed. The buyer got their review link by SMS." };
+            })
+            .catch(function (err) {
+              notes[id] = { text: "TrustTag error: " + err.message, error: true };
+            })
+            .then(function () {
+              busy[id] = false;
+              render();
+            });
+        }
+
+        document.getElementById("clear").addEventListener("click", function () {
+          save([]);
+          render();
+        });
+        // New parcels from the shop tab show up without a reload.
+        window.addEventListener("storage", function (event) {
+          if (event.key === KEY) render();
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>

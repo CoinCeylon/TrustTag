@@ -91,6 +91,8 @@ The order is matched by seller + the shop's own order number (`externalOrderId`)
 
 **Pitch simulator.** `pnpm --filter @trusttag/server webhook:demo -- --seller <slug>` plays the shop (the order appears on the dashboard), waits for Enter, then plays the courier (Midnight commitment + demo SMS). Add `--yes` to skip the pause and `--api <url>` for another server. It never prints the review pass secret: tap the link in `/dev/sms`.
 
+**Two-seller demo setup.** `pnpm --filter @trusttag/server demo:setup` creates the two demo sellers if they're missing: Amaya's Cakes (`amayas-cakes`, a manual WhatsApp/Facebook seller) and Nimmi's Batiks (`nimmis-batiks`, connected through `/demo-shop` and `/demo-courier.html`). It's safe to re-run, and it takes about 30 s per new seller on real Midnight. The website's `/demo` page is the presenter guide for both.
+
 ## Important behaviour
 
 - **The review pass secret never touches the database or the logger.** It lives in memory in `relay.ts` only until the SMS is sent, and in the mock SMS inbox (memory) when `MOCK_SMS=true`. If `addCommitment` fails or times out, the secret is kept in memory for that one order with the seller's delivery count from before the call: on the rider's retry, a higher count means the commitment landed, so the delivery finishes with the same secret instead of counting twice (PR #28 review, point 2).

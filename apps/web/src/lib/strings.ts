@@ -59,8 +59,10 @@ export const STRINGS = {
       },
     ],
     cta: "Create your trust page",
+    demoGuideCta: "Open the demo guide",
     demoTitle: "Demo",
     demoLinks: {
+      guide: "Demo guide: manual and connected sellers",
       trustPage: "Trust page of the demo seller",
       dashboard: "Seller dashboard",
       rider: "Rider app (courier)",
@@ -131,7 +133,16 @@ export const STRINGS = {
     tabs: {
       orders: "Orders",
       reviews: "Reviews",
-      share: "Share & embed",
+      share: "Share & connect",
+    },
+    connect: {
+      title: "Connect your shop system",
+      lead: "Have a website or a courier account? Connect them once and orders and deliveries arrive here by themselves. No system? Keep adding orders by hand.",
+      ordersTitle: "1. New orders, from your shop",
+      ordersHint: "Your website or order system sends each new order here (POST, JSON). Use your own order number.",
+      deliveriesTitle: "2. Deliveries, from your courier",
+      deliveriesHint: "Your courier's system sends this when the parcel is delivered, with the same order number. The buyer then gets their review link.",
+      copyExample: "Copy example",
     },
     share: {
       title: "Share your trust page",
@@ -312,5 +323,34 @@ export const STRINGS = {
     poweredBy: "Powered by TrustTag",
     notFound: "This TrustTag widget points to a seller that doesn't exist.",
     unavailable: "TrustTag reviews can't load right now.",
+  },
+  demo: {
+    title: "Demo guide",
+    lead: "Two kinds of sellers, one TrustTag. Open each link in its own window and lay them side by side.",
+    note: "Each Midnight step takes about 30 s.",
+    personas: [
+      {
+        tag: "Manual",
+        title: "Small seller: WhatsApp & Facebook Marketplace",
+        who: "Amaya's Cakes takes orders in chat. She adds them on her phone; her rider taps Delivered.",
+        steps: [
+          { label: "Seller dashboard", href: "/dashboard/amayas-cakes", action: "Add an order" },
+          { label: "Rider app", href: "/rider", action: "Mark it delivered" },
+          { label: "Buyer's phone", href: "/dev/sms", action: "Tap the link and review" },
+          { label: "Trust page", href: "/s/amayas-cakes", action: "See the verified review" },
+        ],
+      },
+      {
+        tag: "Connected",
+        title: "Bigger seller: own shop and courier",
+        who: "Nimmi's Batiks has a website and uses Lanka Express. Nobody touches TrustTag. How it connects: dashboard → Share & connect.",
+        steps: [
+          { label: "Seller's shop", href: "/demo-shop", action: "Buy now" },
+          { label: "Seller dashboard", href: "/dashboard/nimmis-batiks", action: "The order appears by itself" },
+          { label: "Courier's system", href: "/demo-courier.html", action: "Mark delivered" },
+          { label: "Buyer's phone", href: "/dev/sms", action: "The SMS arrives by itself" },
+        ],
+      },
+    ],
   },
 } as const;
