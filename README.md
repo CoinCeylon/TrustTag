@@ -109,17 +109,54 @@ TrustTag/
 │   ├── server/                   # P4 · REST API, SQLite/Prisma DB, mock courier & SMS, fraud flags
 │   ├── web/                      # P5 · Next.js frontend (P2: proof step, P3: VerifyPanel & optional/)
 │   └── anchor/                   # P3 · Optional Cardano Preprod anchor service, HTTP proof API & CLI
-└── docs/
-    ├── INTERFACES.md             # Contract between all packages (types, routes, hashes, env vars)
-    ├── ARCHITECTURE.md           # System design and privacy rules
-    ├── DEMO_SCRIPT.md            # 3-minute hackathon demo script
-    ├── DECISIONS.md              # Architecture decision log
-    └── TEAM_WORKFLOW.md          # Phases, sync points, Git and interface-change process
+├── docs/
+│   ├── INTERFACES.md             # Contract between all packages (types, routes, hashes, env vars)
+│   ├── ARCHITECTURE.md           # System design and privacy rules
+│   ├── DEMO_SCRIPT.md            # 3-minute hackathon demo script
+│   ├── DECISIONS.md              # Architecture decision log
+│   └── TEAM_WORKFLOW.md          # Phases, sync points, Git and interface-change process
+├── Dockerfile                    # Multi-stage Node 22 build (optional Compact key compile)
+└── docker-compose.yml            # Mock default, plus optional `real` and `anchor` profiles
 ```
 
 ---
 
 ## Quick Start
+
+### Run with Docker (fastest)
+
+Requires Docker (or OrbStack / Docker Desktop) with Compose v2. No `.env` file or secrets are needed for mock mode.
+
+```bash
+# Default mock mode (website on :3000, API on :4000, demo seller auto-seeded):
+docker compose up --build
+
+# Mock mode + optional Cardano anchor API (port :4100):
+NEXT_PUBLIC_ENABLE_ANCHOR=true docker compose --profile anchor up --build
+
+# Real Midnight Preview mode (set MIDNIGHT_OPERATOR_SEED in .env or shell; 4–6 GB RAM recommended):
+USE_MOCK_MIDNIGHT=false NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false COMPILE_MIDNIGHT_KEYS=true \
+  SEED_DEMO_DATA=false docker compose --profile real up --build
+
+# Real Midnight Preview + real Cardano Preprod anchor (also set CARDANO_ANCHOR_MNEMONIC in .env):
+USE_MOCK_MIDNIGHT=false NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false COMPILE_MIDNIGHT_KEYS=true \
+  SEED_DEMO_DATA=false ENABLE_ANCHOR=true NEXT_PUBLIC_ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
+  docker compose --profile real --profile anchor up --build
+
+# Stop all services:
+docker compose --profile real --profile anchor down
+```
+
+| Service | URL | Notes |
+| --- | --- | --- |
+| Website | http://localhost:3000 | Demo seller trust page: `/s/nimmis-batiks` · Demo shop: `/demo-shop` |
+| Server API | http://localhost:4000/api | Health check: `/api/health` |
+| Anchor proof API (`--profile anchor`) | http://localhost:4100 | Health check: `/health` · Latest checkpoint: `/checkpoints/latest` |
+| Proof server (`--profile real`) | http://localhost:6300 | Midnight `proof-server:9.0.2` (bound to `127.0.0.1`) |
+
+> **First run in real mode:** `COMPILE_MIDNIGHT_KEYS=true` installs Compact `0.37.0` and builds proving keys inside the image (~2–4 min, cached afterwards). The first operator wallet sync on Midnight Preview takes ~15 min and is persisted in the `trusttag-wallet-state` volume so later restarts take ~8 s.
+
+### Run locally (without Docker)
 
 **Requirements:** Node.js **22** and **pnpm** (Windows users should develop inside WSL2 Ubuntu for Midnight's Compact toolchain and proof server).
 
