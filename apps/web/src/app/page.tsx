@@ -18,38 +18,39 @@ export default function LandingPage() {
   ];
   return (
     <div className="space-y-6">
-      <section className="pt-4">
-        <h1 className="text-3xl font-bold leading-tight text-brand sm:text-4xl">
-          {T.title}
+      <section className="rounded-2xl bg-primary px-6 py-8 shadow-sm sm:px-8">
+        <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+          {T.titlePrefix}
+          <span className="text-accent">{T.titleAccent}</span>
         </h1>
-        <p className="mt-3 text-lg text-slate-700">{T.lead}</p>
+        <p className="mt-3 text-lg text-white/85">{T.lead}</p>
         <Link
           href="/signup"
-          className="mt-5 inline-flex rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand/90"
+          className="mt-5 inline-flex rounded-xl bg-accent px-5 py-3 font-bold text-ink shadow-md transition-colors hover:bg-accent-dark"
         >
           {T.cta}
         </Link>
       </section>
 
       <Card>
-        <h2 className="mb-3 text-base font-semibold text-brand">
+        <h2 className="mb-3 text-base font-bold text-ink">
           {T.stepsTitle}
         </h2>
         <ol className="grid gap-4 sm:grid-cols-3">
           {T.steps.map((step, i) => (
             <li key={step.title}>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft font-semibold text-brand">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-primary-tint font-bold text-primary">
                 {i + 1}
               </span>
-              <h3 className="mt-2 font-semibold">{step.title}</h3>
-              <p className="text-sm text-slate-600">{step.body}</p>
+              <h3 className="mt-2 font-bold text-ink">{step.title}</h3>
+              <p className="text-sm text-ink/70">{step.body}</p>
             </li>
           ))}
         </ol>
       </Card>
 
       <Card>
-        <h2 className="mb-2 text-base font-semibold text-brand">
+        <h2 className="mb-2 text-base font-bold text-ink">
           {T.demoTitle}
         </h2>
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -58,14 +59,14 @@ export default function LandingPage() {
               {"plain" in link ? (
                 <a
                   href={link.href}
-                  className="text-brand underline underline-offset-2"
+                  className="font-semibold text-primary underline-offset-2 hover:underline"
                 >
                   {link.label} →
                 </a>
               ) : (
                 <Link
                   href={link.href}
-                  className="text-brand underline underline-offset-2"
+                  className="font-semibold text-primary underline-offset-2 hover:underline"
                 >
                   {link.label} →
                 </Link>

@@ -9,10 +9,10 @@ export default function SignupPage() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-brand">
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">
           {STRINGS.signup.title}
         </h1>
-        <p className="mt-1 text-slate-600">{STRINGS.signup.lead}</p>
+        <p className="mt-1 text-ink/70">{STRINGS.signup.lead}</p>
       </div>
       <SignupForm />
     </div>

@@ -43,10 +43,10 @@ export function AnchoredBanner({ env }: AnchoredBannerProps) {
   return (
     <aside
       aria-label="Anchored on Cardano"
-      className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-[#1A1A1A] shadow-sm sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-2 rounded-xl border border-success/25 bg-success/10 px-4 py-3 text-sm text-ink shadow-sm sm:flex-row sm:items-center sm:justify-between"
     >
       <div>
-        <div className="flex items-center gap-1.5 font-medium text-[#2E7D32]">
+        <div className="flex items-center gap-1.5 font-medium text-success">
           <span aria-hidden="true">✓</span>
           <span>Anchored on Cardano{ref.mock ? ' (demo)' : ''}</span>
         </div>
@@ -61,7 +61,7 @@ export function AnchoredBanner({ env }: AnchoredBannerProps) {
           href={ref.explorerUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center rounded-xl border border-[#1F4E79]/20 bg-white px-3 py-1.5 text-xs font-medium text-[#1F4E79] transition hover:bg-[#F7F9FC]"
+          className="inline-flex shrink-0 items-center rounded-xl border border-primary/20 bg-white px-3 py-1.5 text-xs font-medium text-primary transition hover:bg-surface"
         >
           View Cardano witness →
         </a>

@@ -38,7 +38,7 @@ export function ReviewCard({
         <ReviewAnchorSlot review={review} />
       </div>
       {review.sellerReply ? (
-        <div className="ml-3 border-l-4 border-brand/30 pl-3 text-sm">
+        <div className="ml-3 border-l-4 border-primary/30 pl-3 text-sm">
           <p className="text-xs font-semibold text-slate-500">
             {T.sellerReply(sellerName)}
           </p>

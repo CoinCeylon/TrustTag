@@ -112,7 +112,7 @@ export function ProofStep({ stage, result = null }: ProofStepProps) {
   return (
     <section
       aria-label="Review proof progress"
-      className="rounded-xl border border-slate-200 bg-[#F7F9FC] p-4 text-[#1A1A1A] shadow-sm"
+      className="rounded-2xl border border-card-border border-t-4 border-t-primary bg-white p-4 text-ink shadow-sm"
     >
       <ol className="space-y-3" aria-live="polite">
         {rows.map((row) => (
@@ -121,11 +121,11 @@ export function ProofStep({ stage, result = null }: ProofStepProps) {
               aria-hidden="true"
               className={
                 row.status === "done"
-                  ? "mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-xs text-white"
+                  ? "mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs text-white"
                   : row.status === "stopped"
-                    ? "mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-xs text-white"
+                    ? "mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs text-white"
                     : row.status === "active"
-                      ? "mt-0.5 h-5 w-5 animate-spin rounded-full border-2 border-[#1F4E79] border-t-transparent"
+                      ? "mt-0.5 h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"
                       : "mt-0.5 flex h-5 w-5 items-center justify-center text-slate-400"
               }
             >
@@ -136,7 +136,7 @@ export function ProofStep({ stage, result = null }: ProofStepProps) {
                 className={
                   row.status === "waiting"
                     ? "text-sm text-slate-500"
-                    : "text-sm font-medium text-[#1F4E79]"
+                    : "text-sm font-medium text-primary"
                 }
               >
                 {row.label}
@@ -154,8 +154,8 @@ export function ProofStep({ stage, result = null }: ProofStepProps) {
           role={message.tone === "problem" ? "alert" : "status"}
           className={
             message.tone === "success"
-              ? "mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
-              : "mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800"
+              ? "mt-4 rounded-lg bg-success/10 p-3 text-sm text-success"
+              : "mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800"
           }
         >
           {message.text}

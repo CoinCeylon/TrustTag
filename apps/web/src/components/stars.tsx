@@ -40,7 +40,7 @@ export function Stars({
               ★
               <span
                 aria-hidden
-                className="absolute inset-0 overflow-hidden text-amber-500"
+                className="absolute inset-0 overflow-hidden text-accent"
                 style={{ width: `${fill * 100}%` }}
               >
                 ★
@@ -69,7 +69,7 @@ export function Stars({
           onClick={() => onChange(n)}
           onMouseEnter={() => setHover(n)}
           className={`rounded-md px-0.5 transition-transform active:scale-90 ${
-            n <= shown ? "text-amber-500" : "text-slate-300"
+            n <= shown ? "text-accent" : "text-slate-300"
           }`}
         >
           ★

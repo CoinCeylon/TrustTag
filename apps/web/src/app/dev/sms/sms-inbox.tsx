@@ -15,8 +15,10 @@ export function SmsInbox() {
   const inbox = useApi(listSms, "sms", POLL_MS);
   return (
     <div className="mx-auto max-w-sm">
-      <h1 className="text-2xl font-bold text-brand">{T.title}</h1>
-      <p className="mb-4 mt-1 text-sm text-slate-600">{T.lead}</p>
+      <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+        {T.title}
+      </h1>
+      <p className="mb-4 mt-1 text-sm text-ink/70">{T.lead}</p>
       <div className="min-h-[480px] rounded-[2rem] border-8 border-slate-800 bg-slate-100 p-3 shadow-lg">
         <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-300" />
         {inbox.error && !inbox.data ? (
@@ -42,7 +44,7 @@ export function SmsInbox() {
               <p>{sms.body}</p>
               <a
                 href={sms.link}
-                className="mt-2 block rounded-xl bg-brand px-3 py-2 text-center font-semibold text-white"
+                className="mt-2 block rounded-xl bg-primary px-3 py-2 text-center font-semibold text-white transition-colors hover:bg-primary-dark"
               >
                 {T.open}
               </a>

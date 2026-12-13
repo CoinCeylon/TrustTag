@@ -74,7 +74,7 @@ export default async function TrustPage({ params }: Props) {
         <p className="text-xs font-semibold uppercase tracking-wide text-success">
           ✓ {T.verifiedBy}
         </p>
-        <h1 className="mt-1 text-3xl font-bold text-brand">
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">
           {summary.sellerName}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -89,7 +89,7 @@ export default async function TrustPage({ params }: Props) {
             </>
           )}
         </div>
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/70">
           <li>
             <b>{T.reviews(summary.reviewCount)}</b>
           </li>
@@ -130,12 +130,58 @@ export default async function TrustPage({ params }: Props) {
 
       <Card>
         <CardTitle>{T.howTitle}</CardTitle>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
-          {T.how.map((line) => (
-            <li key={line}>{line}</li>
+        <ul className="grid gap-4 sm:grid-cols-3">
+          {T.how.map((point) => (
+            <li key={point.label} className="flex items-start gap-3">
+              <span
+                aria-hidden
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-tint text-primary"
+              >
+                <HowIcon name={point.icon} />
+              </span>
+              <span className="text-sm">
+                <span className="block font-semibold text-ink">
+                  {point.label}
+                </span>
+                <span className="text-ink/70">{point.body}</span>
+              </span>
+            </li>
           ))}
         </ul>
       </Card>
     </div>
+  );
+}
+
+/** SVG paths for the "Why you can trust these reviews" icons. */
+const HOW_ICON_PATHS = {
+  check: ["M4.5 10.5l3.5 3.5 7.5-8"],
+  anonymous: [
+    "M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+    "M4 17c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5",
+    "M3 3l14 14",
+  ],
+  lock: [
+    "M5 9h10v8H5z",
+    "M7 9V6.5a3 3 0 0 1 6 0V9",
+  ],
+} as const;
+
+/** Small line icon for one "why you can trust" point. */
+function HowIcon({ name }: { name: keyof typeof HOW_ICON_PATHS }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      className="h-4 w-4"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {HOW_ICON_PATHS[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
   );
 }

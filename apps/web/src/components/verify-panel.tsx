@@ -46,12 +46,12 @@ export function VerifyPanel({ summary, reviews, readSellerOnChain }: VerifyPanel
   return (
     <section
       aria-label="Verify independently"
-      className="rounded-xl border border-slate-200 bg-[#F7F9FC] p-4 text-[#1A1A1A] shadow-sm"
+      className="rounded-2xl border border-card-border border-t-4 border-t-primary bg-white p-4 text-ink shadow-sm"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[#1F4E79]">Verify independently</h2>
-          <p className="mt-0.5 text-sm text-slate-600">
+          <h2 className="text-base font-bold text-ink">Verify independently</h2>
+          <p className="mt-0.5 text-sm text-ink/70">
             Check these numbers and reviews directly against the blockchain — no need to trust our server.
           </p>
         </div>
@@ -61,26 +61,26 @@ export function VerifyPanel({ summary, reviews, readSellerOnChain }: VerifyPanel
             void handleVerify();
           }}
           disabled={checking}
-          className="inline-flex items-center justify-center rounded-xl bg-[#1F4E79] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#173b5c] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
         >
           {checking ? 'Checking blockchain…' : report ? 'Check again' : 'Verify independently'}
         </button>
       </div>
 
       {report ? (
-        <div aria-live="polite" className="mt-4 rounded-xl bg-white p-3.5 shadow-sm">
+        <div aria-live="polite" className="mt-4 rounded-xl bg-surface p-3.5">
           {report.overall === 'verified' ? (
-            <div className="flex items-center gap-2 font-medium text-[#2E7D32]">
+            <div className="flex items-center gap-2 font-medium text-success">
               <span aria-hidden="true">✓</span>
               <span>Verified on the blockchain — counts and review texts match.</span>
             </div>
           ) : report.overall === 'mismatch' ? (
-            <div className="flex items-center gap-2 font-medium text-[#ED6C02]">
+            <div className="flex items-center gap-2 font-medium text-red-700">
               <span aria-hidden="true">!</span>
               <span>Mismatch detected between this page and the blockchain record.</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 font-medium text-[#ED6C02]">
+            <div className="flex items-center gap-2 font-medium text-red-700">
               <span aria-hidden="true">!</span>
               <span>Could not reach the blockchain right now. Please try again.</span>
             </div>
@@ -90,28 +90,28 @@ export function VerifyPanel({ summary, reviews, readSellerOnChain }: VerifyPanel
 
           {report.deliveries && report.reviews && report.ratingAverage ? (
             <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-              <div className="flex items-center justify-between rounded-lg bg-[#F7F9FC] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg border border-card-border bg-white px-3 py-2">
                 <dt className="text-slate-600">Verified deliveries</dt>
-                <dd className={report.deliveries.match ? 'font-medium text-[#2E7D32]' : 'font-medium text-[#ED6C02]'}>
+                <dd className={report.deliveries.match ? 'font-medium text-success' : 'font-medium text-red-700'}>
                   {report.deliveries.match
                     ? `${report.deliveries.onChain} ✓`
                     : `Page: ${report.deliveries.displayed} · Chain: ${report.deliveries.onChain}`}
                 </dd>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg bg-[#F7F9FC] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg border border-card-border bg-white px-3 py-2">
                 <dt className="text-slate-600">Verified reviews</dt>
-                <dd className={report.reviews.match ? 'font-medium text-[#2E7D32]' : 'font-medium text-[#ED6C02]'}>
+                <dd className={report.reviews.match ? 'font-medium text-success' : 'font-medium text-red-700'}>
                   {report.reviews.match
                     ? `${report.reviews.onChain} ✓`
                     : `Page: ${report.reviews.displayed} · Chain: ${report.reviews.onChain}`}
                 </dd>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg bg-[#F7F9FC] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg border border-card-border bg-white px-3 py-2">
                 <dt className="text-slate-600">Average rating</dt>
                 <dd
-                  className={report.ratingAverage.match ? 'font-medium text-[#2E7D32]' : 'font-medium text-[#ED6C02]'}
+                  className={report.ratingAverage.match ? 'font-medium text-success' : 'font-medium text-red-700'}
                 >
                   {report.ratingAverage.match
                     ? `${formatRating(report.ratingAverage.onChain)} ✓`
@@ -119,11 +119,11 @@ export function VerifyPanel({ summary, reviews, readSellerOnChain }: VerifyPanel
                 </dd>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg bg-[#F7F9FC] px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg border border-card-border bg-white px-3 py-2">
                 <dt className="text-slate-600">Review text checks</dt>
                 <dd
                   className={
-                    passedReviews === totalReviews ? 'font-medium text-[#2E7D32]' : 'font-medium text-[#ED6C02]'
+                    passedReviews === totalReviews ? 'font-medium text-success' : 'font-medium text-red-700'
                   }
                 >
                   {totalReviews === 0
