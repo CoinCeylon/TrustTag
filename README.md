@@ -14,7 +14,7 @@ Built on **Midnight** (zero-knowledge privacy), with an optional independent wit
 
 **Our solution.** TrustTag gives each seller one trust link with reviews that only real buyers can leave, that nobody can delete, and that anyone can check:
 
-1. **Verified delivery:** when a courier confirms a delivery, Midnight records a cryptographic commitment. The buyer then gets a private, one-time review link by SMS. The pass sits after `#` in the URL, so opening the link sends it nowhere. On submit it goes once to our proof route, which never stores or logs it.
+1. **Verified delivery:** when a courier confirms a delivery, Midnight records a cryptographic commitment. The buyer then gets a private, one-time review link by SMS. The pass sits after `#` in the URL, so opening the link sends it nowhere. On submit it goes once to our proof route, which never stores or logs it. _In the prototype, delivery confirmation is simulated. In production the link is sent at the point of payment (see [Viability & Sustainability](#viability--sustainability))._
 2. **Anonymous, one-time review (Midnight):** the buyer proves in zero knowledge that they hold a valid delivery pass for that seller, without revealing which order, phone number or address it came from. A one-time nullifier stops double reviews, and nobody, not even the seller, can delete a review.
 3. **Verify independently (in the browser):** any visitor can click **Verify independently** on a trust page. Their browser reads Midnight directly, recounts deliveries and ratings, and re-hashes every review's text, without trusting TrustTag's server.
 4. **Optional Cardano witness:** a separate, one-way anchor service regularly fingerprints the whole Midnight review log into one Merkle root and writes it to **Cardano Preprod** transaction metadata (label `7374`). It can be switched off (`ENABLE_ANCHOR=false`) or deleted without affecting the core product.
@@ -156,7 +156,8 @@ This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re
 - **Business model (planned):** free for small sellers; paid plans for shops that want integrations, analytics and a branded widget; per-delivery fees from courier partners.
 - **Low running cost:** a small Node server and SQLite (easy to move to Postgres), with Midnight for proofs. The optional Cardano anchor is one transaction per checkpoint.
 - **Maintainable:** typed shared contracts (`packages/shared`, `docs/INTERFACES.md`), tests in every package, CI on every pull request, and Docker for one-command setup.
-- **Next steps:** signed webhooks (per-seller keys), ready-made Shopify, WooCommerce and courier connectors, real SMS delivery, payment confirmation as an extra trust signal, then Midnight mainnet when available.
+- **Review link at the point of payment (future):** in the prototype, the courier step that triggers the review link is simulated and not locked down, so a seller could in principle mark their own orders delivered. In production, the link will be sent only when an independent party confirms the buyer has paid: the payment provider for prepaid orders, or the courier when it collects cash on delivery. The seller never controls when a link goes out, and every fake review would cost a real, paid-for order.
+- **Next steps:** the payment-triggered review link above (payment-gateway and courier cash-on-delivery webhooks with signed keys), seller login, ready-made Shopify, WooCommerce and courier connectors, real SMS delivery, then Midnight mainnet when available.
 
 ---
 
