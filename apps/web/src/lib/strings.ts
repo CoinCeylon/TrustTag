@@ -187,4 +187,30 @@ export const STRINGS = {
       "It now appears on the seller's trust page as a Verified Purchase.",
     seeTrustPage: "See it on the trust page",
   },
+  trust: {
+    verifiedBy: "Verified by TrustTag",
+    reviews: (n: number) => `${n} ${n === 1 ? "review" : "reviews"}`,
+    deliveries: (n: number) =>
+      `${n} verified ${n === 1 ? "delivery" : "deliveries"}`,
+    activeSince: (month: string) => `On TrustTag since ${month}`,
+    newSeller: "No reviews yet",
+    demoData:
+      "Demo data: this server runs on a practice copy of the blockchain.",
+    flagsTitle: "Things to know",
+    howTitle: "Why you can trust these reviews",
+    how: [
+      "Only buyers whose parcel was delivered by a partner courier can review, once per delivery.",
+      "Reviews are anonymous: no names, phone numbers or addresses, ever.",
+      "Nobody can edit or delete a review, not the seller and not TrustTag. Sellers can reply once.",
+    ],
+    reviewsTitle: "Reviews",
+    noReviews:
+      "No reviews yet. Reviews appear here after buyers receive their parcels.",
+    sellerReply: (name: string) => `Reply from ${name}`,
+    more: "Show more reviews",
+    notFoundTitle: "Trust page not found",
+    metaTitle: (name: string) => `${name}: verified reviews`,
+    metaDescription: (name: string, rating: string, deliveries: number) =>
+      `${name} on TrustTag: ${rating} · ${deliveries} verified deliveries. Reviews only from buyers whose parcel really arrived.`,
+  },
 } as const;
