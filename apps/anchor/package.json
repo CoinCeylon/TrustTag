@@ -14,9 +14,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "anchor:once": "tsx src/cli/run-anchor.ts --once",
+    "anchor:start": "tsx src/cli/run-anchor.ts",
+    "anchor:wallet": "tsx src/cli/wallet.ts"
   },
   "dependencies": {
+    "@meshsdk/core": "^2.0.1",
     "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@noble/hashes": "^1.8.0",
     "@trusttag/anchor-core": "workspace:*",
