@@ -1,5 +1,8 @@
-// TrustTag server database (P4). Models (Seller, Order, Delivery, Review) arrive in Task 3.
-// Rule: there is never a column for the review pass secret (docs/ARCHITECTURE.md § Privacy rules).
+// TrustTag server database (P4). SQLite via Prisma.
+// Privacy rules (docs/ARCHITECTURE.md):
+//  - There is never a column for the review pass secret.
+//  - Reviews have no orderId and nothing else that links them to an order or a delivery.
+//  - Buyer phone and address only ever leave the server through the seller's dashboard routes.
 
 generator client {
   provider = "prisma-client-js"
@@ -8,4 +11,67 @@ generator client {
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+}
+
+model Seller {
+  id                 String   @id @default(uuid())
+  slug               String   @unique
+  name               String
+  /// Seller's own contact number (private; never returned by the API).
+  phone              String
+  /// sellerKeyFromSlug(slug); the seller's ID on Midnight.
+  sellerKey          String   @unique
+  midnightRegistered Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  orders             Order[]
+  reviews            Review[]
+}
+
+model Order {
+  id              String    @id @default(uuid())
+  sellerId        String
+  seller          Seller    @relation(fields: [sellerId], references: [id])
+  item            String
+  priceLkr        Int
+  buyerPhone      String
+  deliveryAddress String
+  /// 'created' | 'delivered' | 'reviewed' (OrderStatus in @trusttag/shared)
+  status          String    @default("created")
+  createdAt       DateTime  @default(now())
+  delivery        Delivery?
+
+  @@index([sellerId, createdAt])
+}
+
+/// One per delivered order. Cardano fields are absent: always null in interfaces v1.1.
+model Delivery {
+  orderId             String   @id
+  order               Order    @relation(fields: [orderId], references: [id])
+  orderHash           String
+  courierId           String
+  deliveredAt         DateTime
+  /// ChainRef of addCommitment on Midnight (chain is always 'midnight').
+  midnightTxId        String?
+  midnightExplorerUrl String?
+  midnightMock        Boolean?
+}
+
+/// A public review. No orderId, no delivery link (privacy rule 3).
+model Review {
+  id                  String   @id @default(uuid())
+  sellerId            String
+  seller              Seller   @relation(fields: [sellerId], references: [id])
+  rating              Int
+  text                String
+  reviewHash          String
+  /// One-time stamp from Midnight; already public on chain. Unique: one review per pass.
+  nullifier           String   @unique
+  midnightTxId        String
+  midnightExplorerUrl String?
+  midnightMock        Boolean
+  sellerReply         String?
+  /// When the review was posted (not the delivery time).
+  createdAt           DateTime @default(now())
+
+  @@index([sellerId, createdAt])
 }
