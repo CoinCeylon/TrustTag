@@ -8,6 +8,8 @@ loadEnvConfig(repoRoot);
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // No floating dev-mode badge: keeps demo screens and the backup video clean.
+  devIndicators: false,
   // Monorepo: let Next.js follow workspace packages outside apps/web.
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
