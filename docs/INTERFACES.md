@@ -1,6 +1,6 @@
 # TrustTag interfaces (the contract between all parts)
 
-**Owner: P5.** Version: **v1 (frozen at Sync 1)**. Changes only through the process in `TEAM_WORKFLOW.md` § Interface changes.
+**Owner: P5.** Version: **v1.1** (v1 frozen at Sync 1; v1.1 changes are listed in §11). Changes only through the process in `TEAM_WORKFLOW.md` § Interface changes.
 
 Everything one person calls from another person's part is defined here. If it isn't here, it doesn't exist yet: ask, don't invent.
 
@@ -77,7 +77,7 @@ interface DeliveryRecord {
   courierId: string;
   deliveredAt: string;
   midnight: ChainRef | null; // commitment added
-  cardano: ChainRef | null; // delivery receipt (null if Cardano disabled)
+  cardano: ChainRef | null; // delivery receipt (null if Cardano disabled; always null in v1.1, see §5)
 }
 
 interface Review {
@@ -87,10 +87,11 @@ interface Review {
   rating: number; // 1-5
   text: string; // 1-1000 chars
   reviewHash: Hex32;
+  nullifier: Hex32; // v1.1: the review's one-time stamp; already public on Midnight
   createdAt: string;
   verifiedPurchase: true;
   midnight: ChainRef; // the accepted review proof
-  cardano: ChainRef | null; // permanent archive copy
+  cardano: ChainRef | null; // permanent archive copy (always null in v1.1, see §5)
   sellerReply: string | null;
 }
 
@@ -109,7 +110,7 @@ interface TrustSummary {
   verifiedDeliveryCount: number;
   activeSince: string;
   flags: FraudFlag[];
-  badge: { assetId: string; explorerUrl: string | null } | null;
+  badge: { assetId: string; explorerUrl: string | null } | null; // always null in v1.1, see §5
   sources: {
     midnight: "live" | "mock";
     cardano: "live" | "mock" | "disabled";
@@ -204,6 +205,30 @@ interface MidnightSellerState {
 }
 ```
 
+**Read-only reader (v1.1).** Needs no secret and no wallet. `MidnightClient` has these same three reads plus `mode` and `contractAddress`, so a client can be used wherever a reader is expected.
+
+```ts
+createMidnightReader(env: NodeJS.ProcessEnv): MidnightReader
+// real: reads the public Midnight indexer; mock: reads GET /api/dev/midnight-ledger (§6)
+
+interface MidnightReader {
+  mode: 'real' | 'mock';
+  contractAddress: string;
+  getSellerState(sellerKey: Hex32): Promise<MidnightSellerState>;
+  /** Review records in ledger order, starting at fromIndex (default 0). */
+  listReviews(fromIndex?: number): Promise<MidnightReviewRecord[]>;
+  isReviewRecorded(sellerKey: Hex32, nullifier: Hex32, reviewHash: Hex32): Promise<boolean>;
+}
+
+interface MidnightReviewRecord {     // zod schema in shared
+  index: number;                     // position in the ledger, from 0
+  sellerKey: Hex32;
+  nullifier: Hex32;
+  reviewHash: Hex32;
+  rating: number;                    // 1-5
+}
+```
+
 ### 4b. Browser side: `@trusttag/midnight-client/browser` (used by P5's review page)
 
 ```ts
@@ -226,6 +251,38 @@ type SubmitStage = 'preparing' | 'proving' | 'submitting' | 'confirming';
 submitReview(input, onStage?: (stage: SubmitStage) => void)
 ```
 
+### 4c. Browser reads: `@trusttag/midnight-client/browser` (v1.1)
+
+Read Midnight straight from the visitor's browser, so the trust page's "Verify independently" panel (P3's `<VerifyPanel>`) doesn't have to trust TrustTag's server.
+
+```ts
+/** The seller's public counters. */
+readSellerState(sellerKey: Hex32): Promise<MidnightSellerState>
+/** This seller's review records, in ledger order. */
+readReviews(sellerKey: Hex32): Promise<MidnightReviewRecord[]>
+/** Counters plus review hashes in one read. This is what <VerifyPanel readSellerOnChain={…}> takes. */
+readSellerOnChain(sellerKey: Hex32): Promise<OnChainSellerVerificationData>
+
+interface OnChainSellerVerificationData {   // zod schema in shared
+  state: MidnightSellerState;
+  reviewHashes?: Hex32[];      // reviewHashes recorded for this seller, if the reader can list them
+  blockHeight?: number;
+  network?: string;            // e.g. 'preview'
+  contractAddress?: string;
+}
+```
+
+- **Mock mode:** all three read `GET /api/dev/midnight-ledger` (§6), the server's shared mock ledger.
+- **Real mode:** they read the public Midnight indexer (`NEXT_PUBLIC_MIDNIGHT_INDEXER_URL`) for `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`.
+
+**Proof step component (v1.1).** P2 owns `apps/web/src/components/proof-step.tsx`. The review page renders it as:
+
+```tsx
+<ProofStep stage={stage} result={result} />
+// stage: SubmitStage | null (null before the buyer presses submit)
+// result?: SubmitReviewResult | null (submitReview's answer once it arrives)
+```
+
 How the proof is produced and who pays the fee is P2's decision (Phase 0 spike, recorded in `docs/DECISIONS.md`). The web page only ever calls `submitReview`; what happens inside is P2's business.
 
 - **Mock mode:** browser `submitReview` calls `POST /api/midnight/submit-review`, which calls the server mock's `submitReviewServerSide`. One shared mock ledger.
@@ -235,6 +292,8 @@ How the proof is produced and who pays the fee is P2's decision (Phase 0 spike, 
 ---
 
 ## 5. `@trusttag/cardano-client` (P3)
+
+> **Status in v1.1: not built for the demo.** Cardano's role is now the optional, read-only anchor in §12 (`apps/anchor`). The server runs with `ENABLE_CARDANO=false`, so every `cardano` field is `null`, `TrustSummary.badge` is `null` and `sources.cardano` is `'disabled'`. Clients must handle these as null. The interface below stays so the switch can be turned on later without any type changes.
 
 Server side only. Real, mock or disabled, chosen by `USE_MOCK_CARDANO` and `ENABLE_CARDANO`. In **disabled** mode every write returns `null` and reads return empty results, so the server never needs `if` checks.
 
@@ -277,22 +336,23 @@ interface CardanoClient {
 
 All bodies are JSON. Request and response bodies are validated with the zod schemas in `@trusttag/shared` (`schemas.ts`, names in brackets).
 
-| Method | Path                                      | Body → Response                                                                                                                                                  | Used by                                |
-| ------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| GET    | `/health`                                 | → `{ ok, midnight: mode, cardano: mode }`                                                                                                                        | everyone                               |
-| POST   | `/sellers`                                | `CreateSellerInput {name, slug, phone}` → `Seller` (201). Also calls `registerSeller`                                                                            | web: sign-up                           |
-| GET    | `/sellers/:slug`                          | → `Seller`                                                                                                                                                       | web                                    |
-| GET    | `/sellers/:slug/trust`                    | → `TrustSummary`                                                                                                                                                 | web: trust page, widget, link preview  |
-| GET    | `/sellers/:slug/reviews?limit=20&cursor=` | → `{ items: Review[], nextCursor: string \| null }`                                                                                                              | web                                    |
-| POST   | `/sellers/:slug/reviews/:reviewId/reply`  | `{ text }` → `Review`                                                                                                                                            | web: dashboard                         |
-| GET    | `/sellers/:slug/badge.svg`                | → SVG image (rating, verified deliveries)                                                                                                                        | social posts, widget                   |
-| POST   | `/orders`                                 | `CreateOrderInput {sellerSlug, item, priceLkr, buyerPhone, deliveryAddress}` → `Order` (201)                                                                     | web: dashboard                         |
-| GET    | `/orders?sellerSlug=`                     | → `Order[]` (newest first)                                                                                                                                       | web: dashboard                         |
-| GET    | `/courier/parcels`                        | → `Order[]` with status `created` (address shown, phone masked)                                                                                                  | web: rider page                        |
-| POST   | `/courier/deliveries`                     | `ConfirmDeliveryInput {orderId, courierId}` → `{ order: Order, sms: MockSms \| null }`                                                                           | web: rider page                        |
-| POST   | `/reviews`                                | `CreateReviewInput {sellerSlug, rating, text, nullifier, midnightTxId}` → `Review` (201)                                                                         | web: review page                       |
-| GET    | `/dev/sms`                                | → `MockSms[]` (only when `MOCK_SMS=true`, else 404)                                                                                                              | web: demo SMS inbox                    |
-| POST   | `/midnight/submit-review`                 | `ServerSubmitReviewInput {sellerKey, secret, rating, reviewHash}` → `SubmitReviewResult`. Calls `midnight.submitReviewServerSide`. Never stores or logs the body | midnight-client/browser only (see §4b) |
+| Method | Path                                      | Body → Response                                                                                                                                                                                                                  | Used by                                                       |
+| ------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| GET    | `/health`                                 | → `{ ok, midnight: mode, cardano: mode }`                                                                                                                                                                                        | everyone                                                      |
+| POST   | `/sellers`                                | `CreateSellerInput {name, slug, phone}` → `Seller` (201). Also calls `registerSeller`                                                                                                                                            | web: sign-up                                                  |
+| GET    | `/sellers/:slug`                          | → `Seller`                                                                                                                                                                                                                       | web                                                           |
+| GET    | `/sellers/:slug/trust`                    | → `TrustSummary`                                                                                                                                                                                                                 | web: trust page, widget, link preview                         |
+| GET    | `/sellers/:slug/reviews?limit=20&cursor=` | → `{ items: Review[], nextCursor: string \| null }`                                                                                                                                                                              | web                                                           |
+| POST   | `/sellers/:slug/reviews/:reviewId/reply`  | `{ text }` → `Review`                                                                                                                                                                                                            | web: dashboard                                                |
+| GET    | `/sellers/:slug/badge.svg`                | → SVG image (rating, verified deliveries)                                                                                                                                                                                        | social posts, widget                                          |
+| POST   | `/orders`                                 | `CreateOrderInput {sellerSlug, item, priceLkr, buyerPhone, deliveryAddress}` → `Order` (201)                                                                                                                                     | web: dashboard                                                |
+| GET    | `/orders?sellerSlug=`                     | → `Order[]` (newest first)                                                                                                                                                                                                       | web: dashboard                                                |
+| GET    | `/courier/parcels`                        | → `Order[]` with status `created` (address shown, phone masked)                                                                                                                                                                  | web: rider page                                               |
+| POST   | `/courier/deliveries`                     | `ConfirmDeliveryInput {orderId, courierId}` → `{ order: Order, sms: MockSms \| null }`                                                                                                                                           | web: rider page                                               |
+| POST   | `/reviews`                                | `CreateReviewInput {sellerSlug, rating, text, nullifier, midnightTxId}` → `Review` (201)                                                                                                                                         | web: review page                                              |
+| GET    | `/dev/sms`                                | → `MockSms[]` (only when `MOCK_SMS=true`, else 404)                                                                                                                                                                              | web: demo SMS inbox                                           |
+| POST   | `/midnight/submit-review`                 | `ServerSubmitReviewInput {sellerKey, secret, rating, reviewHash}` → `SubmitReviewResult`. Calls `midnight.submitReviewServerSide`. Never stores or logs the body                                                                 | midnight-client/browser only (see §4b)                        |
+| GET    | `/dev/midnight-ledger`                    | → `MidnightLedgerSnapshot { reviews: MidnightReviewRecord[], sellers: { sellerKey, state: MidnightSellerState }[] }`: the whole **mock** Midnight ledger. Only when `USE_MOCK_MIDNIGHT=true`, else 404 (like `/dev/sms`). _v1.1_ | midnight-client mock reader and browser reads only (§4a, §4c) |
 
 **What `POST /courier/deliveries` does, in order:**
 
@@ -308,7 +368,7 @@ All bodies are JSON. Request and response bodies are validated with the zod sche
 1. Validate body; compute `reviewHash = hashReview(...)`.
 2. `midnight.isReviewRecorded(sellerKey, nullifier, reviewHash)` must be true, else `REVIEW_NOT_ON_LEDGER`.
 3. Reject if this nullifier is already in the database (`REVIEW_ALREADY_EXISTS`).
-4. Save the review. `cardano.archiveReview(...)` → save `ChainRef`.
+4. Save the review **with its `nullifier`** (returned in `Review`, v1.1). `cardano.archiveReview(...)` → save `ChainRef`.
 5. `cardano.upsertBadge(...)` with new totals.
 
 **Error shape (every non-2xx response):**
@@ -342,6 +402,8 @@ All bodies are JSON. Request and response bodies are validated with the zod sche
 
 ### Midnight: `VerifiedBuyers` contract (P1)
 
+Deployed on **Midnight Preview** (v1.1; Preprod is paused, see `contracts/midnight/README.md`). Address `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd`.
+
 Public ledger (anyone can read):
 
 | Field                                                    | Meaning                                                                                                |
@@ -366,6 +428,8 @@ Private data (never on the public ledger): `secret`, the Merkle path, which comm
 
 ### Cardano (P3), network Preprod
 
+> Not built in v1.1 (see §5). The only Cardano data in v1.1 is the anchor checkpoint in §12.
+
 | Item             | How                                                                                                                                                       | Data                                                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Delivery receipt | Transaction **signed by the courier wallet**, metadata label `7373`                                                                                       | `{ v: 1, t: "delivery", s: sellerKey, o: orderHash, c: courierId, at: deliveredAt }` |
@@ -380,46 +444,63 @@ Only delivery receipts signed by an address in `CARDANO_COURIER_ADDRESSES` count
 
 The full list with comments is in `.env.example`. Nobody adds a variable without updating `.env.example` and this table in the same PR.
 
-| Variable                                                                                         | Used by                                     | Example                                                  |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------- |
-| `WEB_BASE_URL`                                                                                   | server                                      | `http://localhost:3000`                                  |
-| `SERVER_PORT`                                                                                    | server                                      | `4000`                                                   |
-| `NEXT_PUBLIC_API_URL`                                                                            | web                                         | `http://localhost:4000/api`                              |
-| `DATABASE_URL`                                                                                   | server                                      | `file:./dev.db`                                          |
-| `USE_MOCK_MIDNIGHT` / `NEXT_PUBLIC_USE_MOCK_MIDNIGHT`                                            | server / web                                | `true` / `false` (keep both equal)                       |
-| `USE_MOCK_CARDANO`                                                                               | server                                      | `true` / `false`                                         |
-| `ENABLE_CARDANO` / `NEXT_PUBLIC_ENABLE_CARDANO`                                                  | server / web                                | `true` / `false` (the fail-safe switch; keep both equal) |
-| `MOCK_SMS`                                                                                       | server                                      | `true`                                                   |
-| `MIDNIGHT_NETWORK` / `NEXT_PUBLIC_MIDNIGHT_NETWORK`                                              | midnight-client                             | `preprod`                                                |
-| `MIDNIGHT_INDEXER_URL`, `MIDNIGHT_INDEXER_WS_URL`, `MIDNIGHT_NODE_URL` (+ `NEXT_PUBLIC_` copies) | midnight-client                             | from Midnight docs                                       |
-| `PROOF_SERVER_URL` / `NEXT_PUBLIC_PROOF_SERVER_URL`                                              | midnight-client                             | `http://localhost:6300`                                  |
-| `MIDNIGHT_CONTRACT_ADDRESS` / `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`                            | midnight-client                             | set by P1's deploy script                                |
-| `MIDNIGHT_OPERATOR_SEED`                                                                         | midnight-client (server)                    | **secret**                                               |
-| `CARDANO_NETWORK`                                                                                | cardano-client                              | `preprod`                                                |
-| `BLOCKFROST_PROJECT_ID`                                                                          | cardano-client                              | **secret**                                               |
-| `CARDANO_OPERATOR_MNEMONIC`                                                                      | cardano-client                              | **secret**                                               |
-| `CARDANO_COURIER_MNEMONIC`                                                                       | cardano-client (mock courier signs with it) | **secret**                                               |
-| `CARDANO_COURIER_ADDRESSES`                                                                      | cardano-client                              | comma-separated `addr_test1…`                            |
+| Variable                                                                                         | Used by                                     | Example                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_BASE_URL`                                                                                   | server                                      | `http://localhost:3000`                                                                                                                                                |
+| `SERVER_PORT`                                                                                    | server                                      | `4000`                                                                                                                                                                 |
+| `NEXT_PUBLIC_API_URL`                                                                            | web                                         | `http://localhost:4000/api`                                                                                                                                            |
+| `DATABASE_URL`                                                                                   | server                                      | `file:./dev.db`                                                                                                                                                        |
+| `USE_MOCK_MIDNIGHT` / `NEXT_PUBLIC_USE_MOCK_MIDNIGHT`                                            | server / web                                | `true` / `false` (keep both equal)                                                                                                                                     |
+| `USE_MOCK_CARDANO`                                                                               | server                                      | `true` / `false`                                                                                                                                                       |
+| `ENABLE_CARDANO` / `NEXT_PUBLIC_ENABLE_CARDANO`                                                  | server / web                                | `true` / `false` (the fail-safe switch; keep both equal)                                                                                                               |
+| `MOCK_SMS`                                                                                       | server                                      | `true`                                                                                                                                                                 |
+| `MIDNIGHT_NETWORK` / `NEXT_PUBLIC_MIDNIGHT_NETWORK`                                              | midnight-client, anchor                     | `preview` (v1.1)                                                                                                                                                       |
+| `MIDNIGHT_INDEXER_URL`, `MIDNIGHT_INDEXER_WS_URL`, `MIDNIGHT_NODE_URL` (+ `NEXT_PUBLIC_` copies) | midnight-client                             | Preview: `https://indexer.preview.midnight.network/api/v4/graphql`, `wss://indexer.preview.midnight.network/api/v4/graphql/ws`, `https://rpc.preview.midnight.network` |
+| `PROOF_SERVER_URL` / `NEXT_PUBLIC_PROOF_SERVER_URL`                                              | midnight-client                             | `http://localhost:6300`                                                                                                                                                |
+| `MIDNIGHT_CONTRACT_ADDRESS` / `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`                            | midnight-client                             | set by P1's deploy script                                                                                                                                              |
+| `MIDNIGHT_OPERATOR_SEED`                                                                         | midnight-client (server)                    | **secret**. The contract's operator secret key is the 32 bytes of this seed                                                                                            |
+| `CARDANO_NETWORK`                                                                                | cardano-client                              | `preprod`                                                                                                                                                              |
+| `BLOCKFROST_PROJECT_ID`                                                                          | cardano-client                              | **secret**                                                                                                                                                             |
+| `CARDANO_OPERATOR_MNEMONIC`                                                                      | cardano-client                              | **secret**                                                                                                                                                             |
+| `CARDANO_COURIER_MNEMONIC`                                                                       | cardano-client (mock courier signs with it) | **secret**                                                                                                                                                             |
+| `CARDANO_COURIER_ADDRESSES`                                                                      | cardano-client                              | comma-separated `addr_test1…`                                                                                                                                          |
+| `ENABLE_ANCHOR`                                                                                  | anchor (v1.1)                               | `true` / `false` (optional anchor's fail-safe switch)                                                                                                                  |
+| `NEXT_PUBLIC_ENABLE_ANCHOR`                                                                      | web, optional slots only (v1.1)             | `false` (keep equal to `ENABLE_ANCHOR`)                                                                                                                                |
+| `NEXT_PUBLIC_ANCHOR_API_URL`                                                                     | web, optional slots only (v1.1)             | `http://localhost:4100`                                                                                                                                                |
+
+The anchor's own settings (`CARDANO_ANCHOR_MNEMONIC`, `ANCHOR_PORT`, `ANCHOR_INTERVAL_MS`, …) are listed in `apps/anchor/README.md`; nothing outside `apps/anchor` reads them.
 
 ---
 
 ## 10. Ports and fixed constants
 
-| Name                   | Value                                                      |
-| ---------------------- | ---------------------------------------------------------- |
-| Web                    | 3000                                                       |
-| Server                 | 4000                                                       |
-| Proof server           | 6300                                                       |
-| Cardano metadata label | `7373`                                                     |
-| `COURIERS`             | `[{ id: 'mock-courier-1', name: 'Lanka Express (demo)' }]` |
-| Review text length     | 1–1000 characters                                          |
-| Seller name length     | 2–60 characters                                            |
-| Demo seller            | slug `nimmis-batiks`, name `Nimmi's Batiks`                |
+| Name                        | Value                                                      |
+| --------------------------- | ---------------------------------------------------------- |
+| Web                         | 3000                                                       |
+| Server                      | 4000                                                       |
+| Proof server                | 6300                                                       |
+| Anchor proof API (optional) | 4100                                                       |
+| Cardano metadata label      | `7373` (delivery receipt), `7374` (anchor checkpoint)      |
+| `COURIERS`                  | `[{ id: 'mock-courier-1', name: 'Lanka Express (demo)' }]` |
+| Review text length          | 1–1000 characters                                          |
+| Seller name length          | 2–60 characters                                            |
+| Demo seller                 | slug `nimmis-batiks`, name `Nimmi's Batiks`                |
 
 ---
 
 ## 11. Change log
 
-| Version | Date   | Change               | Approved by |
-| ------- | ------ | -------------------- | ----------- |
-| v1      | Sync 1 | First frozen version | all five    |
+| Version | Date       | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Approved by                                       |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| v1      | Sync 1     | First frozen version                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | all five                                          |
+| v1.1    | 2026-12-13 | `Review.nullifier`; `createMidnightReader` / `MidnightReader` / `MidnightReviewRecord` (§4a, #26); browser reads `readSellerState`, `readReviews`, `readSellerOnChain` + `OnChainSellerVerificationData` (§4c); mock-only `GET /dev/midnight-ledger` + `MidnightLedgerSnapshot` (#26); `<ProofStep stage result>` props; Preview URLs and operator-seed note in §9 (#14); Midnight network = Preview; Cardano client marked not built (fields stay, always null); anchor env vars, port and label (§12) | P5 (deadline-day change; posted in `#interfaces`) |
+
+---
+
+## 12. Optional Cardano anchor (P3), v1.1
+
+A separate, removable service (`apps/anchor`) that reads the Midnight review log and writes an hourly Merkle-root fingerprint to Cardano Preprod (metadata label `7374`). Details: `packages/anchor-core/README.md`, `apps/anchor/README.md`.
+
+- **One-way rule:** no core code (server, web pages, midnight-client, shared) imports `@trusttag/anchor-core` or `@trusttag/anchor`. Checked by `pnpm --filter @trusttag/anchor check:one-way`.
+- The web shows anchor UI **only** through `apps/web/src/optional` (`<AnchoredBanner />`, `<AnchoredReviewTag />`), which render nothing unless `NEXT_PUBLIC_ENABLE_ANCHOR=true`.
+- `<AnchoredReviewTag entry={{ sellerKey, nullifier, reviewHash, rating }} />` is filled from a `Review` (`sellerKey = sellerKeyFromSlug(review.sellerSlug)`).

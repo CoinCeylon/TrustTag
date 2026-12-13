@@ -27,7 +27,7 @@ Everyone does this in Phase 0. Tick it off in the team chat.
 
 | Role   | Also install                                                                                                                                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1, P2 | Compact toolchain at the version in the Midnight support matrix (`compact update 0.36.1` at time of writing); Lace wallet with Midnight Preprod; test tokens from the Midnight faucet |
+| P1, P2 | Compact toolchain at the version in the Midnight support matrix (`compact update 0.37.0` at time of writing); Lace wallet with Midnight Preview; test tokens from the Midnight faucet |
 | P3     | Aiken (`aikup`); Lace wallet on Cardano Preprod; test ADA from the Cardano faucet; a Blockfrost Preprod project ID                                                                    |
 | P4     | SQLite browser (optional)                                                                                                                                                             |
 | P5     | Nothing extra                                                                                                                                                                         |

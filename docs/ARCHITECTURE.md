@@ -1,5 +1,7 @@
 # TrustTag architecture
 
+> **v1.1 status (2026-12-13):** `cardano-client` and the Cardano contracts below are not built for the demo; the server runs with `ENABLE_CARDANO=false`. Cardano's role is now the optional, read-only anchor in `apps/anchor` (see `INTERFACES.md` §12). Midnight runs on **Preview**.
+
 **Midnight is the core (it proves a reviewer really bought, without revealing who). Cardano is the public, permanent layer on top (delivery receipts, review archive, seller badge).** If Cardano fails, `ENABLE_CARDANO=false` and the product still works end to end.
 
 ## The parts

@@ -38,10 +38,10 @@ You are helping one member of a five-person hackathon team. Five different peopl
 | Web             | Next.js (App Router), Tailwind CSS                                                                 |
 | Tests           | Vitest (TypeScript), `aiken check` (Cardano), the Compact test setup from Midnight docs (Midnight) |
 | Cardano         | Aiken contracts, Mesh SDK (`@meshsdk/core`), Blockfrost, Preprod network                           |
-| Midnight        | Compact, Midnight.js, local proof server on port 6300, Midnight Preprod                            |
+| Midnight        | Compact, Midnight.js, local proof server on port 6300, Midnight Preview                            |
 | Formatting      | Prettier defaults + ESLint recommended; run `pnpm lint` before committing                          |
 
-Midnight versions must match the official support matrix (at the time of writing: Compact toolchain 0.36.1, proof server 9.0.2, Midnight.js 5.0.1). P1 pins them; do not change them.
+Midnight versions must match the official support matrix (at the time of writing: Compact toolchain 0.37.0 (language 0.29), proof server 9.0.2, Midnight.js 6.0.0; network: Midnight **Preview**). P1 pins them; do not change them.
 
 Adding a new dependency: only inside the user's own package, only if necessary, and mention it in the pull request description.
 
@@ -58,7 +58,7 @@ Adding a new dependency: only inside the user's own package, only if necessary, 
 ## 6. Secrets and safety
 
 - **Never write a real seed phrase, private key, mnemonic, Blockfrost key or wallet file into any tracked file.** Read them from `process.env` only. If you need a new env var, it must already be in `.env.example`; if it isn't, stop and tell the user (it is an interface change).
-- Test networks only: Cardano Preprod and Midnight Preprod. Never mainnet.
+- Test networks only: Cardano Preprod and Midnight Preview. Never mainnet.
 - Never log a review pass secret, phone number or address.
 - The review pass secret must never be stored by the server (see `docs/ARCHITECTURE.md` § Privacy rules).
 
