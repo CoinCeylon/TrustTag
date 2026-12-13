@@ -153,7 +153,7 @@ class TrustTagError extends Error { code: ErrorCode; httpStatus: number }
 
 **Review link format:** `{WEB_BASE_URL}/r/{sellerSlug}#pass={secret}`
 
-The secret sits after `#`, so browsers never send it to any server. Only the review page's JavaScript reads it.
+The secret sits after `#`, so opening the link doesn't send it to any server. When the buyer submits, the review page sends it to `POST /midnight/submit-review` (Decision 004, option C), which uses it once to make the proof and never stores or logs it.
 
 ---
 

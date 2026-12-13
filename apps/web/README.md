@@ -19,19 +19,19 @@ Next.js (App Router) · TypeScript · Tailwind CSS · data fetching with `fetch`
 
 ## Pages (specs for the AI)
 
-| Route | Who | What it shows / does | API used |
-| --- | --- | --- | --- |
-| `/` | Everyone | Landing: problem, how it works in 3 steps, "Create your trust page" button | — |
-| `/signup` | Seller | Name, slug (live check), phone → creates seller → redirects to dashboard | `POST /sellers` |
-| `/dashboard/[slug]` | Seller | Create order form; orders table (status badges); reviews with reply box; share panel (trust link, badge image, QR code, copy buttons for Facebook/Instagram/WhatsApp) | `POST /orders`, `GET /orders`, `GET /sellers/:slug/reviews`, reply |
-| `/rider` | Courier rider | List of parcels; "Mark delivered" button; shows the SMS that was sent | `GET /courier/parcels`, `POST /courier/deliveries` |
-| `/dev/sms` | Demo only | Fake phone inbox showing mock SMS with tappable links | `GET /dev/sms` |
-| `/r/[slug]` | Buyer | Reads `#pass=` from the URL (never sends it to the server); stars + text; submit runs `submitReview` with `<ProofStep>` progress; then posts to `/reviews`; clear messages for `already_used` / `invalid_pass` | `submitReview`, `POST /reviews` |
-| `/s/[slug]` | Anyone | **Trust page:** name, big rating, verified deliveries, active since, fraud flags (if any), reviews list with `<VerifiedTag>` and chain links, seller replies | `GET /sellers/:slug/trust`, reviews |
-| `/embed/[slug]` | Seller's website (iframe) | Compact widget: rating, counts, last 3 reviews, "Verify" links, "Powered by TrustTag" | trust, reviews |
-| `public/widget.js` | Seller's website | One-line script that inserts the `/embed/[slug]` iframe: `<script src=".../widget.js" data-seller="slug"></script>` | — |
-| `/s/[slug]/opengraph-image` | WhatsApp / Facebook previews | **Link preview card** generated from live data: name, ★ rating, "N verified deliveries" | trust |
-| `/demo-shop` | Demo only | Fake shop website with the widget embedded | — |
+| Route                       | Who                          | What it shows / does                                                                                                                                                                                                                                                                                                     | API used                                                           |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `/`                         | Everyone                     | Landing: problem, how it works in 3 steps, "Create your trust page" button                                                                                                                                                                                                                                               | —                                                                  |
+| `/signup`                   | Seller                       | Name, slug (live check), phone → creates seller → redirects to dashboard                                                                                                                                                                                                                                                 | `POST /sellers`                                                    |
+| `/dashboard/[slug]`         | Seller                       | Create order form; orders table (status badges); reviews with reply box; share panel (trust link, badge image, QR code, copy buttons for Facebook/Instagram/WhatsApp)                                                                                                                                                    | `POST /orders`, `GET /orders`, `GET /sellers/:slug/reviews`, reply |
+| `/rider`                    | Courier rider                | List of parcels; "Mark delivered" button; shows the SMS that was sent                                                                                                                                                                                                                                                    | `GET /courier/parcels`, `POST /courier/deliveries`                 |
+| `/dev/sms`                  | Demo only                    | Fake phone inbox showing mock SMS with tappable links                                                                                                                                                                                                                                                                    | `GET /dev/sms`                                                     |
+| `/r/[slug]`                 | Buyer                        | Reads `#pass=` from the URL (opening the link sends it nowhere; it goes only into `submitReview`, which sends it once to `/midnight/submit-review` per Decision 004); stars + text; submit runs `submitReview` with `<ProofStep>` progress; then posts to `/reviews`; clear messages for `already_used` / `invalid_pass` | `submitReview`, `POST /reviews`                                    |
+| `/s/[slug]`                 | Anyone                       | **Trust page:** name, big rating, verified deliveries, active since, fraud flags (if any), reviews list with `<VerifiedTag>` and chain links, seller replies                                                                                                                                                             | `GET /sellers/:slug/trust`, reviews                                |
+| `/embed/[slug]`             | Seller's website (iframe)    | Compact widget: rating, counts, last 3 reviews, "Verify" links, "Powered by TrustTag"                                                                                                                                                                                                                                    | trust, reviews                                                     |
+| `public/widget.js`          | Seller's website             | One-line script that inserts the `/embed/[slug]` iframe: `<script src=".../widget.js" data-seller="slug"></script>`                                                                                                                                                                                                      | —                                                                  |
+| `/s/[slug]/opengraph-image` | WhatsApp / Facebook previews | **Link preview card** generated from live data: name, ★ rating, "N verified deliveries"                                                                                                                                                                                                                                  | trust                                                              |
+| `/demo-shop`                | Demo only                    | Fake shop website with the widget embedded                                                                                                                                                                                                                                                                               | —                                                                  |
 
 ## Folder layout
 
@@ -55,17 +55,17 @@ apps/web/
 
 ## Tasks (one AI session each, in order)
 
-| # | Phase | Task | Done when |
-| --- | --- | --- | --- |
-| 1 | 1 | App shell, design tokens, shared components, `lib/api.ts` | |
-| 2 | 1 | `/signup` + `/dashboard/[slug]` | |
-| 3 | 1 | `/rider` + `/dev/sms` | Demo steps 1–2 on mocks |
-| 4 | 1 | `/r/[slug]` with mock `submitReview` | Demo steps 4–5 on mocks |
-| 5 | 1 | `/s/[slug]` trust page | Sync 2 passes |
-| 6 | 2 | Review page on real Midnight with P2's `<ProofStep>` | Sync 3 passes |
-| 7 | 2 | Playwright demo test | Runs in CI on mocks |
-| 8 | 3 | `/embed`, `widget.js`, `/demo-shop`, Open Graph link preview, Cardano links | Demo step 9 |
-| 9 | 4 | Landing page, phone polish | |
+| #   | Phase | Task                                                                        | Done when               |
+| --- | ----- | --------------------------------------------------------------------------- | ----------------------- |
+| 1   | 1     | App shell, design tokens, shared components, `lib/api.ts`                   |                         |
+| 2   | 1     | `/signup` + `/dashboard/[slug]`                                             |                         |
+| 3   | 1     | `/rider` + `/dev/sms`                                                       | Demo steps 1–2 on mocks |
+| 4   | 1     | `/r/[slug]` with mock `submitReview`                                        | Demo steps 4–5 on mocks |
+| 5   | 1     | `/s/[slug]` trust page                                                      | Sync 2 passes           |
+| 6   | 2     | Review page on real Midnight with P2's `<ProofStep>`                        | Sync 3 passes           |
+| 7   | 2     | Playwright demo test                                                        | Runs in CI on mocks     |
+| 8   | 3     | `/embed`, `widget.js`, `/demo-shop`, Open Graph link preview, Cardano links | Demo step 9             |
+| 9   | 4     | Landing page, phone polish                                                  |                         |
 
 ## Rules
 

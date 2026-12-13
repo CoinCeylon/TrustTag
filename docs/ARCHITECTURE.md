@@ -22,21 +22,21 @@ apps/web (P5)  ──REST──▶  apps/server (P4)
 
 ## The full flow, step by step
 
-| #   | What happens                                                                    | Who's code                    | Chain                                  |
-| --- | ------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------- |
-| 1   | Seller signs up on the dashboard                                                | web → server                  | Midnight: `registerSeller`             |
-| 2   | Seller creates an order (item, price, buyer phone, address)                     | web → server                  | none (database only)                   |
-| 3   | Rider marks the parcel delivered on the rider page                              | web → server                  |                                        |
-| 3a  | Server creates a secret review pass and its commitment                          | server + midnight-client      |                                        |
-| 3b  | Commitment is added to the seller's set                                         | midnight-client               | Midnight: `addCommitment`              |
-| 3c  | Courier-signed delivery receipt is written                                      | cardano-client                | Cardano: metadata tx                   |
-| 3d  | Buyer gets an SMS with the review link; server forgets the secret               | server                        |                                        |
-| 4   | Buyer opens the link; review page reads the secret from the `#` part of the URL | web                           |                                        |
-| 5   | Buyer writes stars + text; the page calls `submitReview`                        | web + midnight-client/browser | Midnight: `submitReview` (ZK proof)    |
-| 6   | Page sends the review text + nullifier + Midnight tx ID to the server           | web → server                  |                                        |
-| 7   | Server checks the review is on the Midnight ledger, saves the text              | server + midnight-client      | Midnight: read                         |
-| 8   | Server archives the review and updates the badge                                | cardano-client                | Cardano: `review_vault`, `trust_badge` |
-| 9   | Trust page, widget, badge SVG and link preview show the new numbers             | web ← server                  | reads both                             |
+| #   | What happens                                                                                                                   | Who's code                             | Chain                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | -------------------------------------- |
+| 1   | Seller signs up on the dashboard                                                                                               | web → server                           | Midnight: `registerSeller`             |
+| 2   | Seller creates an order (item, price, buyer phone, address)                                                                    | web → server                           | none (database only)                   |
+| 3   | Rider marks the parcel delivered on the rider page                                                                             | web → server                           |                                        |
+| 3a  | Server creates a secret review pass and its commitment                                                                         | server + midnight-client               |                                        |
+| 3b  | Commitment is added to the seller's set                                                                                        | midnight-client                        | Midnight: `addCommitment`              |
+| 3c  | Courier-signed delivery receipt is written                                                                                     | cardano-client                         | Cardano: metadata tx                   |
+| 3d  | Buyer gets an SMS with the review link; server forgets the secret                                                              | server                                 |                                        |
+| 4   | Buyer opens the link; review page reads the secret from the `#` part of the URL                                                | web                                    |                                        |
+| 5   | Buyer writes stars + text; the page calls `submitReview`, which sends the pass once to the server's proof route (Decision 004) | web + midnight-client/browser → server | Midnight: `submitReview` (ZK proof)    |
+| 6   | Page sends the review text + nullifier + Midnight tx ID to the server                                                          | web → server                           |                                        |
+| 7   | Server checks the review is on the Midnight ledger, saves the text                                                             | server + midnight-client               | Midnight: read                         |
+| 8   | Server archives the review and updates the badge                                                                               | cardano-client                         | Cardano: `review_vault`, `trust_badge` |
+| 9   | Trust page, widget, badge SVG and link preview show the new numbers                                                            | web ← server                           | reads both                             |
 
 ## What data lives where
 
@@ -59,7 +59,7 @@ apps/web (P5)  ──REST──▶  apps/server (P4)
 3. Nothing that could link a review to an order is stored: no orderId on reviews, no timestamps that pair them up (review `createdAt` is when the review was posted, not the delivery time).
 4. Mock SMS (`MOCK_SMS=true`) keeps messages in memory only, for the demo.
 
-**Known hackathon simplifications** (say these honestly if judges ask): the server sees the secret briefly when creating it; proofs use a proof server we run; seller login is simplified. Production fixes are in `docs/DECISIONS.md`.
+**Known hackathon simplifications** (say these honestly if judges ask): the server sees the secret briefly when creating it, and again when the buyer submits (it makes the proof for them, Decision 004); proofs use a proof server we run; seller login is simplified. Production fixes are in `docs/DECISIONS.md`.
 
 ## Fail-safe modes
 
