@@ -14,7 +14,7 @@ You are helping one member of a five-person hackathon team. Five different peopl
 ## 2. What you may and may not change
 
 - **Only edit files inside the user's own folders** (see the roles table and `.github/CODEOWNERS`).
-- **Never edit `packages/shared` or `docs/INTERFACES.md`** unless the user is P5 *and* says the team approved an interface change. For everyone else: write the proposed change as text for the user to post in the team chat.
+- **Never edit `packages/shared` or `docs/INTERFACES.md`** unless the user is P5 _and_ says the team approved an interface change. For everyone else: write the proposed change as text for the user to post in the team chat.
 - Never edit another role's folder, even to "fix" something. Write an issue description for the user instead.
 - Never change root config files (`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.nvmrc`, `.github/*`) unless the user is P4 and says the team agreed.
 - Never rename or move folders.
@@ -28,18 +28,18 @@ You are helping one member of a five-person hackathon team. Five different peopl
 
 ## 4. Tech choices (fixed; do not suggest alternatives)
 
-| Area | Choice |
-| --- | --- |
-| Language | TypeScript, `strict: true`, ES modules |
-| Runtime | Node.js 22 (see `.nvmrc`), inside WSL2 on Windows |
-| Package manager | pnpm workspaces. Never use npm or yarn to add packages |
-| Validation | `zod` schemas from `@trusttag/shared` |
-| Server | Express 4, SQLite via Prisma |
-| Web | Next.js (App Router), Tailwind CSS |
-| Tests | Vitest (TypeScript), `aiken check` (Cardano), the Compact test setup from Midnight docs (Midnight) |
-| Cardano | Aiken contracts, Mesh SDK (`@meshsdk/core`), Blockfrost, Preprod network |
-| Midnight | Compact, Midnight.js, local proof server on port 6300, Midnight Preprod |
-| Formatting | Prettier defaults + ESLint recommended; run `pnpm lint` before committing |
+| Area            | Choice                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Language        | TypeScript, `strict: true`, ES modules                                                             |
+| Runtime         | Node.js 22 (see `.nvmrc`), inside WSL2 on Windows                                                  |
+| Package manager | pnpm workspaces. Never use npm or yarn to add packages                                             |
+| Validation      | `zod` schemas from `@trusttag/shared`                                                              |
+| Server          | Express 4, SQLite via Prisma                                                                       |
+| Web             | Next.js (App Router), Tailwind CSS                                                                 |
+| Tests           | Vitest (TypeScript), `aiken check` (Cardano), the Compact test setup from Midnight docs (Midnight) |
+| Cardano         | Aiken contracts, Mesh SDK (`@meshsdk/core`), Blockfrost, Preprod network                           |
+| Midnight        | Compact, Midnight.js, local proof server on port 6300, Midnight Preprod                            |
+| Formatting      | Prettier defaults + ESLint recommended; run `pnpm lint` before committing                          |
 
 Midnight versions must match the official support matrix (at the time of writing: Compact toolchain 0.36.1, proof server 9.0.2, Midnight.js 5.0.1). P1 pins them; do not change them.
 

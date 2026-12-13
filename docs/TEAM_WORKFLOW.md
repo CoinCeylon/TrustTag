@@ -17,20 +17,20 @@ Everyone does this in Phase 0. Tick it off in the team chat.
    memory=6GB
    ```
    The proof server needs at least 4 GB or it crashes. Run `wsl --shutdown` after saving.
-3. Install Docker Desktop and turn on *Settings → Resources → WSL integration → Ubuntu*.
+3. Install Docker Desktop and turn on _Settings → Resources → WSL integration → Ubuntu_.
 4. In the Ubuntu terminal: install nvm, then `nvm install 22 && nvm use 22`, then `corepack enable`.
 5. Clone the repo **inside the Linux home folder** (`~/trusttag`), not under `/mnt/c` (much faster).
-6. Install VS Code's *WSL* extension and open the repo with `code .` from Ubuntu.
+6. Install VS Code's _WSL_ extension and open the repo with `code .` from Ubuntu.
 7. `pnpm install`, `cp .env.example .env`, then `pnpm dev` with mocks on. You should see the site at http://localhost:3000.
 
 **Extra per role:**
 
-| Role | Also install |
-| --- | --- |
+| Role   | Also install                                                                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1, P2 | Compact toolchain at the version in the Midnight support matrix (`compact update 0.36.1` at time of writing); Lace wallet with Midnight Preprod; test tokens from the Midnight faucet |
-| P3 | Aiken (`aikup`); Lace wallet on Cardano Preprod; test ADA from the Cardano faucet; a Blockfrost Preprod project ID |
-| P4 | SQLite browser (optional) |
-| P5 | Nothing extra |
+| P3     | Aiken (`aikup`); Lace wallet on Cardano Preprod; test ADA from the Cardano faucet; a Blockfrost Preprod project ID                                                                    |
+| P4     | SQLite browser (optional)                                                                                                                                                             |
+| P5     | Nothing extra                                                                                                                                                                         |
 
 ---
 
@@ -79,33 +79,33 @@ Everyone writes code, tests and docs for their part and presents it in the demo.
 
 Map the percentages onto our real deadline in the team chat on day 1 and write the dates here.
 
-| Phase | Share of time | Goal | Ends with |
-| --- | --- | --- | --- |
-| 0 · Setup | first 15% | Everyone can run the repo; shared package merged; spikes done | **Sync 1: Interface freeze** |
-| 1 · Mocks | to 30% | Whole demo works on mocks | **Sync 2: Mock demo** |
-| 2 · Real Midnight | to 55% | Whole demo works with real Midnight | **Sync 3: Midnight live** (our guaranteed product) |
-| 3 · Real Cardano | to 75% | Cardano archive, receipts, badge live | **Sync 4: Cardano go / no-go** |
-| 4 · Polish | to 100% | Bugs, design, pitch; feature freeze at 90% | **Sync 5: Final rehearsal** |
+| Phase             | Share of time | Goal                                                          | Ends with                                          |
+| ----------------- | ------------- | ------------------------------------------------------------- | -------------------------------------------------- |
+| 0 · Setup         | first 15%     | Everyone can run the repo; shared package merged; spikes done | **Sync 1: Interface freeze**                       |
+| 1 · Mocks         | to 30%        | Whole demo works on mocks                                     | **Sync 2: Mock demo**                              |
+| 2 · Real Midnight | to 55%        | Whole demo works with real Midnight                           | **Sync 3: Midnight live** (our guaranteed product) |
+| 3 · Real Cardano  | to 75%        | Cardano archive, receipts, badge live                         | **Sync 4: Cardano go / no-go**                     |
+| 4 · Polish        | to 100%       | Bugs, design, pitch; feature freeze at 90%                    | **Sync 5: Final rehearsal**                        |
 
 ### What each person does per phase
 
-| | Phase 0 · Setup | Phase 1 · Mocks | Phase 2 · Real Midnight | Phase 3 · Real Cardano | Phase 4 · Polish |
-| --- | --- | --- | --- | --- | --- |
-| **P1** | Toolchain, pin versions, hello-world contract on Preprod | Write `VerifiedBuyers` + tests locally | Deploy; hand artifacts + address to P2; fix bugs | Contract hardening, edge-case tests | Privacy slide, Q&A prep |
-| **P2** | Proof server for all; spike on browser proof + fees → `DECISIONS.md` | Midnight mock (server + browser) | Real client; real `submitReview`; proving UI step | Performance (proof time), retries | Demo of double-review rejection |
-| **P3** | Aiken + Mesh hello world; wallets, faucet, Blockfrost | Cardano mock; write both Aiken contracts | Deploy contracts; real `recordDelivery` | Real `archiveReview`, `upsertBadge`, reads | Explorer links, "why Cardano" slide |
-| **P4** | Scaffold repo with AI; CI (lint, typecheck, test) | All routes on mocks; DB; mock courier + SMS | Switch to real Midnight; timeouts + retries | Switch to real Cardano; fraud flags; badge SVG | Seed demo data; run the flow on every merge |
-| **P5** | `packages/shared` (first merge); confirm `INTERFACES.md` | Generate all pages with AI on mocks | Review page with real `submitReview`; E2E tests | Widget, link preview, Cardano links | Pitch deck, backup video, rehearsals |
+|        | Phase 0 · Setup                                                      | Phase 1 · Mocks                             | Phase 2 · Real Midnight                           | Phase 3 · Real Cardano                         | Phase 4 · Polish                            |
+| ------ | -------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------- | ---------------------------------------------- | ------------------------------------------- |
+| **P1** | Toolchain, pin versions, hello-world contract on Preprod             | Write `VerifiedBuyers` + tests locally      | Deploy; hand artifacts + address to P2; fix bugs  | Contract hardening, edge-case tests            | Privacy slide, Q&A prep                     |
+| **P2** | Proof server for all; spike on browser proof + fees → `DECISIONS.md` | Midnight mock (server + browser)            | Real client; real `submitReview`; proving UI step | Performance (proof time), retries              | Demo of double-review rejection             |
+| **P3** | Aiken + Mesh hello world; wallets, faucet, Blockfrost                | Cardano mock; write both Aiken contracts    | Deploy contracts; real `recordDelivery`           | Real `archiveReview`, `upsertBadge`, reads     | Explorer links, "why Cardano" slide         |
+| **P4** | Scaffold repo with AI; CI (lint, typecheck, test)                    | All routes on mocks; DB; mock courier + SMS | Switch to real Midnight; timeouts + retries       | Switch to real Cardano; fraud flags; badge SVG | Seed demo data; run the flow on every merge |
+| **P5** | `packages/shared` (first merge); confirm `INTERFACES.md`             | Generate all pages with AI on mocks         | Review page with real `submitReview`; E2E tests   | Widget, link preview, Cardano links            | Pitch deck, backup video, rehearsals        |
 
 ### The five sync points
 
-| Sync | Length | Who | What happens | Done when |
-| --- | --- | --- | --- | --- |
-| **1 · Interface freeze** | 45 min | all | Walk through `INTERFACES.md` line by line; P2 reports the spike; agree; tag `interfaces-v1` | Everyone says "I can build my part against this" |
-| **2 · Mock demo** | 30 min | all | P4 runs `DEMO_SCRIPT.md` with all mocks on | Every step of the demo works on mocks |
-| **3 · Midnight live** | 30 min | all | Same demo with `USE_MOCK_MIDNIGHT=false` | A real anonymous review is accepted and a second try is rejected |
-| **4 · Cardano go / no-go** | 30 min | all | Full hybrid demo run twice | Both runs pass → hybrid. Otherwise demo with `ENABLE_CARDANO=false`; P3 keeps working on a branch |
-| **5 · Final rehearsal** | 60 min | all | Two timed rehearsals, everyone presents their step | Under 3 minutes, backup video recorded |
+| Sync                       | Length | Who | What happens                                                                                | Done when                                                                                         |
+| -------------------------- | ------ | --- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **1 · Interface freeze**   | 45 min | all | Walk through `INTERFACES.md` line by line; P2 reports the spike; agree; tag `interfaces-v1` | Everyone says "I can build my part against this"                                                  |
+| **2 · Mock demo**          | 30 min | all | P4 runs `DEMO_SCRIPT.md` with all mocks on                                                  | Every step of the demo works on mocks                                                             |
+| **3 · Midnight live**      | 30 min | all | Same demo with `USE_MOCK_MIDNIGHT=false`                                                    | A real anonymous review is accepted and a second try is rejected                                  |
+| **4 · Cardano go / no-go** | 30 min | all | Full hybrid demo run twice                                                                  | Both runs pass → hybrid. Otherwise demo with `ENABLE_CARDANO=false`; P3 keeps working on a branch |
+| **5 · Final rehearsal**    | 60 min | all | Two timed rehearsals, everyone presents their step                                          | Under 3 minutes, backup video recorded                                                            |
 
 ---
 
@@ -113,17 +113,17 @@ Map the percentages onto our real deadline in the team chat on day 1 and write t
 
 These are the moments two people must talk directly. The receiver confirms in the team chat when it works.
 
-| From → To | What | When | Receiver confirms by |
-| --- | --- | --- | --- |
-| P5 → everyone | `packages/shared` merged | Phase 0 | Importing `@trusttag/shared` compiles |
-| P4 → everyone | Repo scaffold + CI | Phase 0 | `pnpm dev` runs on their machine |
-| P2 → P4, P5 | Midnight mock | Early Phase 1 | Server and review page work with `USE_MOCK_MIDNIGHT=true` |
-| P3 → P4 | Cardano mock | Early Phase 1 | Server works with `USE_MOCK_CARDANO=true` |
-| P4 → P5 | All API routes on mocks | End of Phase 1 | Every page loads real API data |
-| P1 → P2 | Compiled contract + address + version pins | Start of Phase 2 | P2 calls `registerSeller` on Preprod |
-| P2 → P4 | Real server-side client | Mid Phase 2 | `/api/health` shows `midnight: "real"` |
-| P2 → P5 | Real browser `submitReview` | Mid Phase 2 | Review page posts a real review |
-| P3 → P4 | Real Cardano client | Phase 3 | Explorer shows receipt, archive, badge |
+| From → To     | What                                       | When             | Receiver confirms by                                      |
+| ------------- | ------------------------------------------ | ---------------- | --------------------------------------------------------- |
+| P5 → everyone | `packages/shared` merged                   | Phase 0          | Importing `@trusttag/shared` compiles                     |
+| P4 → everyone | Repo scaffold + CI                         | Phase 0          | `pnpm dev` runs on their machine                          |
+| P2 → P4, P5   | Midnight mock                              | Early Phase 1    | Server and review page work with `USE_MOCK_MIDNIGHT=true` |
+| P3 → P4       | Cardano mock                               | Early Phase 1    | Server works with `USE_MOCK_CARDANO=true`                 |
+| P4 → P5       | All API routes on mocks                    | End of Phase 1   | Every page loads real API data                            |
+| P1 → P2       | Compiled contract + address + version pins | Start of Phase 2 | P2 calls `registerSeller` on Preprod                      |
+| P2 → P4       | Real server-side client                    | Mid Phase 2      | `/api/health` shows `midnight: "real"`                    |
+| P2 → P5       | Real browser `submitReview`                | Mid Phase 2      | Review page posts a real review                           |
+| P3 → P4       | Real Cardano client                        | Phase 3          | Explorer shows receipt, archive, badge                    |
 
 ---
 

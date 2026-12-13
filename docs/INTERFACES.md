@@ -10,23 +10,23 @@ The TypeScript versions of §2, §3, §6 and §9 live in `packages/shared/src`. 
 
 ## 1. Names, IDs and units
 
-| Thing | Format | Example | Created by |
-| --- | --- | --- | --- |
-| `sellerSlug` | lowercase letters, digits, hyphens; 3–40 chars; unique | `nimmis-batiks` | Seller, at sign-up |
-| `sellerId` | UUID v4 (database ID) | `3f2a…` | Server (P4) |
-| `sellerKey` | `Hex32` = `sha256(sellerSlug)`; the seller's ID on both chains | `9c1d…` (64 hex chars) | `sellerKeyFromSlug()` in shared |
-| `orderId` | UUID v4 | | Server (P4) |
-| `orderHash` | `Hex32` = `sha256(orderId + "|" + sellerSlug)` | | `hashOrder()` in shared |
-| `reviewPassSecret` | `Hex32`, 32 random bytes | | `newReviewPassSecret()` in shared |
-| `commitment` | `Hex32`, Midnight hash of (secret, sellerKey) | | `computeCommitment()` in midnight-client **only** |
-| `nullifier` | `Hex32`, Midnight hash of secret | | `computeNullifier()` in midnight-client **only** |
-| `reviewHash` | `Hex32` = `sha256(sellerSlug + "|" + rating + "|" + text.trim())` | | `hashReview()` in shared |
-| `courierId` | short string from `COURIERS` constant | `mock-courier-1` | shared constants |
-| `Hex32` | exactly 64 lowercase hex characters, no `0x` | | |
-| Money | integer LKR | `2500` | |
-| Rating | integer 1–5 | `5` | |
-| Rating on chain | `ratingX100` integer (4.67 → 467) | | |
-| Dates | ISO 8601 UTC string | `2026-12-12T08:30:00.000Z` | |
+| Thing              | Format                                                         | Example                    | Created by                                        |
+| ------------------ | -------------------------------------------------------------- | -------------------------- | ------------------------------------------------- |
+| `sellerSlug`       | lowercase letters, digits, hyphens; 3–40 chars; unique         | `nimmis-batiks`            | Seller, at sign-up                                |
+| `sellerId`         | UUID v4 (database ID)                                          | `3f2a…`                    | Server (P4)                                       |
+| `sellerKey`        | `Hex32` = `sha256(sellerSlug)`; the seller's ID on both chains | `9c1d…` (64 hex chars)     | `sellerKeyFromSlug()` in shared                   |
+| `orderId`          | UUID v4                                                        |                            | Server (P4)                                       |
+| `orderHash`        | `Hex32` = `sha256(orderId + "                                  | " + sellerSlug)`           |                                                   | `hashOrder()` in shared |
+| `reviewPassSecret` | `Hex32`, 32 random bytes                                       |                            | `newReviewPassSecret()` in shared                 |
+| `commitment`       | `Hex32`, Midnight hash of (secret, sellerKey)                  |                            | `computeCommitment()` in midnight-client **only** |
+| `nullifier`        | `Hex32`, Midnight hash of secret                               |                            | `computeNullifier()` in midnight-client **only**  |
+| `reviewHash`       | `Hex32` = `sha256(sellerSlug + "                               | " + rating + "             | " + text.trim())`                                 |                         | `hashReview()` in shared |
+| `courierId`        | short string from `COURIERS` constant                          | `mock-courier-1`           | shared constants                                  |
+| `Hex32`            | exactly 64 lowercase hex characters, no `0x`                   |                            |                                                   |
+| Money              | integer LKR                                                    | `2500`                     |                                                   |
+| Rating             | integer 1–5                                                    | `5`                        |                                                   |
+| Rating on chain    | `ratingX100` integer (4.67 → 467)                              |                            |                                                   |
+| Dates              | ISO 8601 UTC string                                            | `2026-12-12T08:30:00.000Z` |                                                   |
 
 Rule: **nobody computes a hash or ID with their own code.** Always call the named helper.
 
@@ -37,16 +37,18 @@ Rule: **nobody computes a hash or ID with their own code.** Always call the name
 Defined as zod schemas in `packages/shared/src/schemas.ts`; TypeScript types are inferred from them.
 
 ```ts
-type ChainName = 'midnight' | 'cardano';
+type ChainName = "midnight" | "cardano";
 
-interface ChainRef {            // a pointer to a transaction on a chain
+interface ChainRef {
+  // a pointer to a transaction on a chain
   chain: ChainName;
   txId: string;
-  explorerUrl: string | null;   // null if the chain has no public explorer link
-  mock: boolean;                // true when produced by a mock client
+  explorerUrl: string | null; // null if the chain has no public explorer link
+  mock: boolean; // true when produced by a mock client
 }
 
-interface Seller {              // public view
+interface Seller {
+  // public view
   id: string;
   slug: string;
   name: string;
@@ -55,15 +57,16 @@ interface Seller {              // public view
   midnightRegistered: boolean;
 }
 
-type OrderStatus = 'created' | 'delivered' | 'reviewed';
+type OrderStatus = "created" | "delivered" | "reviewed";
 
-interface Order {               // seller dashboard view (contains private buyer data)
+interface Order {
+  // seller dashboard view (contains private buyer data)
   id: string;
   sellerSlug: string;
   item: string;
   priceLkr: number;
-  buyerPhone: string;           // only returned to the seller's dashboard routes
-  deliveryAddress: string;      // only returned to the seller's dashboard routes
+  buyerPhone: string; // only returned to the seller's dashboard routes
+  deliveryAddress: string; // only returned to the seller's dashboard routes
   status: OrderStatus;
   createdAt: string;
   delivery: DeliveryRecord | null;
@@ -73,30 +76,32 @@ interface DeliveryRecord {
   orderHash: Hex32;
   courierId: string;
   deliveredAt: string;
-  midnight: ChainRef | null;    // commitment added
-  cardano: ChainRef | null;     // delivery receipt (null if Cardano disabled)
+  midnight: ChainRef | null; // commitment added
+  cardano: ChainRef | null; // delivery receipt (null if Cardano disabled)
 }
 
-interface Review {              // public view; never contains buyer data
+interface Review {
+  // public view; never contains buyer data
   id: string;
   sellerSlug: string;
-  rating: number;               // 1-5
-  text: string;                 // 1-1000 chars
+  rating: number; // 1-5
+  text: string; // 1-1000 chars
   reviewHash: Hex32;
   createdAt: string;
   verifiedPurchase: true;
-  midnight: ChainRef;           // the accepted review proof
-  cardano: ChainRef | null;     // permanent archive copy
+  midnight: ChainRef; // the accepted review proof
+  cardano: ChainRef | null; // permanent archive copy
   sellerReply: string | null;
 }
 
 interface FraudFlag {
-  code: 'REPEATED_ADDRESS' | 'REPEATED_PHONE' | 'BURST_OF_ORDERS';
-  message: string;              // plain English, shown on the trust page
+  code: "REPEATED_ADDRESS" | "REPEATED_PHONE" | "BURST_OF_ORDERS";
+  message: string; // plain English, shown on the trust page
   count: number;
 }
 
-interface TrustSummary {        // what the trust page, badge, widget and link preview show
+interface TrustSummary {
+  // what the trust page, badge, widget and link preview show
   sellerSlug: string;
   sellerName: string;
   ratingAverage: number | null; // 1 decimal, null if no reviews
@@ -106,16 +111,17 @@ interface TrustSummary {        // what the trust page, badge, widget and link p
   flags: FraudFlag[];
   badge: { assetId: string; explorerUrl: string | null } | null;
   sources: {
-    midnight: 'live' | 'mock';
-    cardano: 'live' | 'mock' | 'disabled';
+    midnight: "live" | "mock";
+    cardano: "live" | "mock" | "disabled";
   };
 }
 
-interface MockSms {             // only exists when MOCK_SMS=true
+interface MockSms {
+  // only exists when MOCK_SMS=true
   id: string;
-  toMasked: string;             // "07X XXX 4567"
+  toMasked: string; // "07X XXX 4567"
   body: string;
-  link: string;                 // the review link, includes the secret in the # fragment
+  link: string; // the review link, includes the secret in the # fragment
   sentAt: string;
 }
 ```
@@ -138,10 +144,10 @@ class TrustTagError extends Error { code: ErrorCode; httpStatus: number }
 
 **Test vectors** (pinned in `packages/shared/test/shared.test.ts`; any other implementation must produce the same):
 
-| Call | Result |
-| --- | --- |
-| `sellerKeyFromSlug("nimmis-batiks")` | `59e97f7822c2311192603d56cd45a2a3b2e92128350906fdc1923a49b8a27e60` |
-| `hashOrder("00000000-0000-4000-8000-000000000001", "nimmis-batiks")` | `e77bd21f2bafe909c2ea6face6f47efe66a4ebb55e2dcecb0cba45b3dfd3449b` |
+| Call                                                                            | Result                                                             |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `sellerKeyFromSlug("nimmis-batiks")`                                            | `59e97f7822c2311192603d56cd45a2a3b2e92128350906fdc1923a49b8a27e60` |
+| `hashOrder("00000000-0000-4000-8000-000000000001", "nimmis-batiks")`            | `e77bd21f2bafe909c2ea6face6f47efe66a4ebb55e2dcecb0cba45b3dfd3449b` |
 | `hashReview({ sellerSlug: "nimmis-batiks", rating: 5, text: "Lovely saree!" })` | `503d593fbb07e6fb648e750cbce8a95dd7a4eb8194ad1f85da3ae39a5dd8355d` |
 
 **Review link format:** `{WEB_BASE_URL}/r/{sellerSlug}#pass={secret}`
@@ -271,24 +277,25 @@ interface CardanoClient {
 
 All bodies are JSON. Request and response bodies are validated with the zod schemas in `@trusttag/shared` (`schemas.ts`, names in brackets).
 
-| Method | Path | Body → Response | Used by |
-| --- | --- | --- | --- |
-| GET | `/health` | → `{ ok, midnight: mode, cardano: mode }` | everyone |
-| POST | `/sellers` | `CreateSellerInput {name, slug, phone}` → `Seller` (201). Also calls `registerSeller` | web: sign-up |
-| GET | `/sellers/:slug` | → `Seller` | web |
-| GET | `/sellers/:slug/trust` | → `TrustSummary` | web: trust page, widget, link preview |
-| GET | `/sellers/:slug/reviews?limit=20&cursor=` | → `{ items: Review[], nextCursor: string \| null }` | web |
-| POST | `/sellers/:slug/reviews/:reviewId/reply` | `{ text }` → `Review` | web: dashboard |
-| GET | `/sellers/:slug/badge.svg` | → SVG image (rating, verified deliveries) | social posts, widget |
-| POST | `/orders` | `CreateOrderInput {sellerSlug, item, priceLkr, buyerPhone, deliveryAddress}` → `Order` (201) | web: dashboard |
-| GET | `/orders?sellerSlug=` | → `Order[]` (newest first) | web: dashboard |
-| GET | `/courier/parcels` | → `Order[]` with status `created` (address shown, phone masked) | web: rider page |
-| POST | `/courier/deliveries` | `ConfirmDeliveryInput {orderId, courierId}` → `{ order: Order, sms: MockSms \| null }` | web: rider page |
-| POST | `/reviews` | `CreateReviewInput {sellerSlug, rating, text, nullifier, midnightTxId}` → `Review` (201) | web: review page |
-| GET | `/dev/sms` | → `MockSms[]` (only when `MOCK_SMS=true`, else 404) | web: demo SMS inbox |
-| POST | `/midnight/submit-review` | `ServerSubmitReviewInput {sellerKey, secret, rating, reviewHash}` → `SubmitReviewResult`. Calls `midnight.submitReviewServerSide`. Never stores or logs the body | midnight-client/browser only (see §4b) |
+| Method | Path                                      | Body → Response                                                                                                                                                  | Used by                                |
+| ------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| GET    | `/health`                                 | → `{ ok, midnight: mode, cardano: mode }`                                                                                                                        | everyone                               |
+| POST   | `/sellers`                                | `CreateSellerInput {name, slug, phone}` → `Seller` (201). Also calls `registerSeller`                                                                            | web: sign-up                           |
+| GET    | `/sellers/:slug`                          | → `Seller`                                                                                                                                                       | web                                    |
+| GET    | `/sellers/:slug/trust`                    | → `TrustSummary`                                                                                                                                                 | web: trust page, widget, link preview  |
+| GET    | `/sellers/:slug/reviews?limit=20&cursor=` | → `{ items: Review[], nextCursor: string \| null }`                                                                                                              | web                                    |
+| POST   | `/sellers/:slug/reviews/:reviewId/reply`  | `{ text }` → `Review`                                                                                                                                            | web: dashboard                         |
+| GET    | `/sellers/:slug/badge.svg`                | → SVG image (rating, verified deliveries)                                                                                                                        | social posts, widget                   |
+| POST   | `/orders`                                 | `CreateOrderInput {sellerSlug, item, priceLkr, buyerPhone, deliveryAddress}` → `Order` (201)                                                                     | web: dashboard                         |
+| GET    | `/orders?sellerSlug=`                     | → `Order[]` (newest first)                                                                                                                                       | web: dashboard                         |
+| GET    | `/courier/parcels`                        | → `Order[]` with status `created` (address shown, phone masked)                                                                                                  | web: rider page                        |
+| POST   | `/courier/deliveries`                     | `ConfirmDeliveryInput {orderId, courierId}` → `{ order: Order, sms: MockSms \| null }`                                                                           | web: rider page                        |
+| POST   | `/reviews`                                | `CreateReviewInput {sellerSlug, rating, text, nullifier, midnightTxId}` → `Review` (201)                                                                         | web: review page                       |
+| GET    | `/dev/sms`                                | → `MockSms[]` (only when `MOCK_SMS=true`, else 404)                                                                                                              | web: demo SMS inbox                    |
+| POST   | `/midnight/submit-review`                 | `ServerSubmitReviewInput {sellerKey, secret, rating, reviewHash}` → `SubmitReviewResult`. Calls `midnight.submitReviewServerSide`. Never stores or logs the body | midnight-client/browser only (see §4b) |
 
 **What `POST /courier/deliveries` does, in order:**
+
 1. Check the order exists and is `created`; check `courierId` is in `COURIERS`.
 2. `secret = newReviewPassSecret()`; `commitment = midnight.computeCommitment(secret, sellerKey)`.
 3. `midnight.addCommitment(sellerKey, commitment)` → save the `ChainRef`.
@@ -297,6 +304,7 @@ All bodies are JSON. Request and response bodies are validated with the zod sche
 6. Set status `delivered`; run fraud checks.
 
 **What `POST /reviews` does, in order:**
+
 1. Validate body; compute `reviewHash = hashReview(...)`.
 2. `midnight.isReviewRecorded(sellerKey, nullifier, reviewHash)` must be true, else `REVIEW_NOT_ON_LEDGER`.
 3. Reject if this nullifier is already in the database (`REVIEW_ALREADY_EXISTS`).
@@ -313,20 +321,20 @@ All bodies are JSON. Request and response bodies are validated with the zod sche
 
 ## 7. Error codes (`ERROR_CODES` in shared)
 
-| Code | HTTP | Meaning |
-| --- | --- | --- |
-| `VALIDATION_FAILED` | 400 | Body or params failed the zod schema |
-| `SELLER_NOT_FOUND` | 404 | |
-| `SLUG_TAKEN` | 409 | |
-| `ORDER_NOT_FOUND` | 404 | |
-| `ORDER_NOT_DELIVERABLE` | 409 | Order isn't in `created` status |
-| `UNKNOWN_COURIER` | 403 | `courierId` not in `COURIERS` |
-| `INVALID_PASS` | 400 | Review pass doesn't match a commitment |
-| `PASS_ALREADY_USED` | 409 | Nullifier already used |
-| `REVIEW_NOT_ON_LEDGER` | 400 | Server can't find the review on Midnight |
-| `REVIEW_ALREADY_EXISTS` | 409 | |
-| `CHAIN_UNAVAILABLE` | 503 | A chain call failed; safe to retry |
-| `INTERNAL` | 500 | |
+| Code                    | HTTP | Meaning                                  |
+| ----------------------- | ---- | ---------------------------------------- |
+| `VALIDATION_FAILED`     | 400  | Body or params failed the zod schema     |
+| `SELLER_NOT_FOUND`      | 404  |                                          |
+| `SLUG_TAKEN`            | 409  |                                          |
+| `ORDER_NOT_FOUND`       | 404  |                                          |
+| `ORDER_NOT_DELIVERABLE` | 409  | Order isn't in `created` status          |
+| `UNKNOWN_COURIER`       | 403  | `courierId` not in `COURIERS`            |
+| `INVALID_PASS`          | 400  | Review pass doesn't match a commitment   |
+| `PASS_ALREADY_USED`     | 409  | Nullifier already used                   |
+| `REVIEW_NOT_ON_LEDGER`  | 400  | Server can't find the review on Midnight |
+| `REVIEW_ALREADY_EXISTS` | 409  |                                          |
+| `CHAIN_UNAVAILABLE`     | 503  | A chain call failed; safe to retry       |
+| `INTERNAL`              | 500  |                                          |
 
 ---
 
@@ -336,33 +344,33 @@ All bodies are JSON. Request and response bodies are validated with the zod sche
 
 Public ledger (anyone can read):
 
-| Field | Meaning |
-| --- | --- |
-| `operatorKeyHash` | Hash of the TrustTag operator's secret key; only the operator can register sellers and add commitments |
-| `sellers` | Set of registered `sellerKey`s |
-| `commitments` | Merkle tree of all commitments, `commitment = hash(secret, sellerKey)` |
-| `nullifiers` | Set of used nullifiers, `nullifier = hash("trusttag:nullifier", secret)` |
-| per seller: `deliveryCount`, `reviewCount`, `ratingSum` | Public counters |
-| per review: `(sellerKey, nullifier, reviewHash, rating)` | Public review record, no buyer data |
+| Field                                                    | Meaning                                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `operatorKeyHash`                                        | Hash of the TrustTag operator's secret key; only the operator can register sellers and add commitments |
+| `sellers`                                                | Set of registered `sellerKey`s                                                                         |
+| `commitments`                                            | Merkle tree of all commitments, `commitment = hash(secret, sellerKey)`                                 |
+| `nullifiers`                                             | Set of used nullifiers, `nullifier = hash("trusttag:nullifier", secret)`                               |
+| per seller: `deliveryCount`, `reviewCount`, `ratingSum`  | Public counters                                                                                        |
+| per review: `(sellerKey, nullifier, reviewHash, rating)` | Public review record, no buyer data                                                                    |
 
 Circuits:
 
-| Circuit | Who calls | Checks |
-| --- | --- | --- |
-| `registerSeller(sellerKey)` | operator | caller is operator |
-| `addCommitment(sellerKey, commitment)` | operator | caller is operator; seller registered |
-| `submitReview(sellerKey, rating, reviewHash)` with private witnesses `secret` and Merkle path | anyone holding a pass | `hash(secret, sellerKey)` is in `commitments`; nullifier unused; `1 ≤ rating ≤ 5` |
-| `computeCommitment(secret, sellerKey)`, `computeNullifier(secret)` | pure helpers exported to TypeScript | — |
+| Circuit                                                                                       | Who calls                           | Checks                                                                            |
+| --------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
+| `registerSeller(sellerKey)`                                                                   | operator                            | caller is operator                                                                |
+| `addCommitment(sellerKey, commitment)`                                                        | operator                            | caller is operator; seller registered                                             |
+| `submitReview(sellerKey, rating, reviewHash)` with private witnesses `secret` and Merkle path | anyone holding a pass               | `hash(secret, sellerKey)` is in `commitments`; nullifier unused; `1 ≤ rating ≤ 5` |
+| `computeCommitment(secret, sellerKey)`, `computeNullifier(secret)`                            | pure helpers exported to TypeScript | —                                                                                 |
 
 Private data (never on the public ledger): `secret`, the Merkle path, which commitment was used.
 
 ### Cardano (P3), network Preprod
 
-| Item | How | Data |
-| --- | --- | --- |
-| Delivery receipt | Transaction **signed by the courier wallet**, metadata label `7373` | `{ v: 1, t: "delivery", s: sellerKey, o: orderHash, c: courierId, at: deliveredAt }` |
-| Review archive | Output at `review_vault` script address, inline datum. The validator **always fails on spend**, so it can never be removed | `ReviewDatum { seller_key, review_hash, rating, midnight_tx, created_at }` |
-| Badge | CIP-68 token pair minted under `trust_badge` policy (requires operator signature). Reference token (label 100) held at operator address with inline datum | `BadgeDatum { seller_key, rating_x100, review_count, delivery_count, updated_at }` |
+| Item             | How                                                                                                                                                       | Data                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Delivery receipt | Transaction **signed by the courier wallet**, metadata label `7373`                                                                                       | `{ v: 1, t: "delivery", s: sellerKey, o: orderHash, c: courierId, at: deliveredAt }` |
+| Review archive   | Output at `review_vault` script address, inline datum. The validator **always fails on spend**, so it can never be removed                                | `ReviewDatum { seller_key, review_hash, rating, midnight_tx, created_at }`           |
+| Badge            | CIP-68 token pair minted under `trust_badge` policy (requires operator signature). Reference token (label 100) held at operator address with inline datum | `BadgeDatum { seller_key, rating_x100, review_count, delivery_count, updated_at }`   |
 
 Only delivery receipts signed by an address in `CARDANO_COURIER_ADDRESSES` count as verified.
 
@@ -372,46 +380,46 @@ Only delivery receipts signed by an address in `CARDANO_COURIER_ADDRESSES` count
 
 The full list with comments is in `.env.example`. Nobody adds a variable without updating `.env.example` and this table in the same PR.
 
-| Variable | Used by | Example |
-| --- | --- | --- |
-| `WEB_BASE_URL` | server | `http://localhost:3000` |
-| `SERVER_PORT` | server | `4000` |
-| `NEXT_PUBLIC_API_URL` | web | `http://localhost:4000/api` |
-| `DATABASE_URL` | server | `file:./dev.db` |
-| `USE_MOCK_MIDNIGHT` / `NEXT_PUBLIC_USE_MOCK_MIDNIGHT` | server / web | `true` / `false` (keep both equal) |
-| `USE_MOCK_CARDANO` | server | `true` / `false` |
-| `ENABLE_CARDANO` / `NEXT_PUBLIC_ENABLE_CARDANO` | server / web | `true` / `false` (the fail-safe switch; keep both equal) |
-| `MOCK_SMS` | server | `true` |
-| `MIDNIGHT_NETWORK` / `NEXT_PUBLIC_MIDNIGHT_NETWORK` | midnight-client | `preprod` |
-| `MIDNIGHT_INDEXER_URL`, `MIDNIGHT_INDEXER_WS_URL`, `MIDNIGHT_NODE_URL` (+ `NEXT_PUBLIC_` copies) | midnight-client | from Midnight docs |
-| `PROOF_SERVER_URL` / `NEXT_PUBLIC_PROOF_SERVER_URL` | midnight-client | `http://localhost:6300` |
-| `MIDNIGHT_CONTRACT_ADDRESS` / `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS` | midnight-client | set by P1's deploy script |
-| `MIDNIGHT_OPERATOR_SEED` | midnight-client (server) | **secret** |
-| `CARDANO_NETWORK` | cardano-client | `preprod` |
-| `BLOCKFROST_PROJECT_ID` | cardano-client | **secret** |
-| `CARDANO_OPERATOR_MNEMONIC` | cardano-client | **secret** |
-| `CARDANO_COURIER_MNEMONIC` | cardano-client (mock courier signs with it) | **secret** |
-| `CARDANO_COURIER_ADDRESSES` | cardano-client | comma-separated `addr_test1…` |
+| Variable                                                                                         | Used by                                     | Example                                                  |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------- |
+| `WEB_BASE_URL`                                                                                   | server                                      | `http://localhost:3000`                                  |
+| `SERVER_PORT`                                                                                    | server                                      | `4000`                                                   |
+| `NEXT_PUBLIC_API_URL`                                                                            | web                                         | `http://localhost:4000/api`                              |
+| `DATABASE_URL`                                                                                   | server                                      | `file:./dev.db`                                          |
+| `USE_MOCK_MIDNIGHT` / `NEXT_PUBLIC_USE_MOCK_MIDNIGHT`                                            | server / web                                | `true` / `false` (keep both equal)                       |
+| `USE_MOCK_CARDANO`                                                                               | server                                      | `true` / `false`                                         |
+| `ENABLE_CARDANO` / `NEXT_PUBLIC_ENABLE_CARDANO`                                                  | server / web                                | `true` / `false` (the fail-safe switch; keep both equal) |
+| `MOCK_SMS`                                                                                       | server                                      | `true`                                                   |
+| `MIDNIGHT_NETWORK` / `NEXT_PUBLIC_MIDNIGHT_NETWORK`                                              | midnight-client                             | `preprod`                                                |
+| `MIDNIGHT_INDEXER_URL`, `MIDNIGHT_INDEXER_WS_URL`, `MIDNIGHT_NODE_URL` (+ `NEXT_PUBLIC_` copies) | midnight-client                             | from Midnight docs                                       |
+| `PROOF_SERVER_URL` / `NEXT_PUBLIC_PROOF_SERVER_URL`                                              | midnight-client                             | `http://localhost:6300`                                  |
+| `MIDNIGHT_CONTRACT_ADDRESS` / `NEXT_PUBLIC_MIDNIGHT_CONTRACT_ADDRESS`                            | midnight-client                             | set by P1's deploy script                                |
+| `MIDNIGHT_OPERATOR_SEED`                                                                         | midnight-client (server)                    | **secret**                                               |
+| `CARDANO_NETWORK`                                                                                | cardano-client                              | `preprod`                                                |
+| `BLOCKFROST_PROJECT_ID`                                                                          | cardano-client                              | **secret**                                               |
+| `CARDANO_OPERATOR_MNEMONIC`                                                                      | cardano-client                              | **secret**                                               |
+| `CARDANO_COURIER_MNEMONIC`                                                                       | cardano-client (mock courier signs with it) | **secret**                                               |
+| `CARDANO_COURIER_ADDRESSES`                                                                      | cardano-client                              | comma-separated `addr_test1…`                            |
 
 ---
 
 ## 10. Ports and fixed constants
 
-| Name | Value |
-| --- | --- |
-| Web | 3000 |
-| Server | 4000 |
-| Proof server | 6300 |
-| Cardano metadata label | `7373` |
-| `COURIERS` | `[{ id: 'mock-courier-1', name: 'Lanka Express (demo)' }]` |
-| Review text length | 1–1000 characters |
-| Seller name length | 2–60 characters |
-| Demo seller | slug `nimmis-batiks`, name `Nimmi's Batiks` |
+| Name                   | Value                                                      |
+| ---------------------- | ---------------------------------------------------------- |
+| Web                    | 3000                                                       |
+| Server                 | 4000                                                       |
+| Proof server           | 6300                                                       |
+| Cardano metadata label | `7373`                                                     |
+| `COURIERS`             | `[{ id: 'mock-courier-1', name: 'Lanka Express (demo)' }]` |
+| Review text length     | 1–1000 characters                                          |
+| Seller name length     | 2–60 characters                                            |
+| Demo seller            | slug `nimmis-batiks`, name `Nimmi's Batiks`                |
 
 ---
 
 ## 11. Change log
 
-| Version | Date | Change | Approved by |
-| --- | --- | --- | --- |
-| v1 | Sync 1 | First frozen version | all five |
+| Version | Date   | Change               | Approved by |
+| ------- | ------ | -------------------- | ----------- |
+| v1      | Sync 1 | First frozen version | all five    |
