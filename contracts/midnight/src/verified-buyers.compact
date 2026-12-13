@@ -7,9 +7,11 @@
 //    secret (the "review pass") and texts it to the buyer inside a link. On chain it
 //    stores only   commitment = hash(secret, seller).   The secret is then thrown away.
 //
-// 2. Review. The buyer's browser proves, with a zero-knowledge proof:
+// 2. Review. When the buyer submits, their browser sends the secret to our server, which
+//    makes a zero-knowledge proof for them (docs/DECISIONS.md, Decision 004):
 //      "I know a secret whose commitment is somewhere in the tree for THIS seller."
 //    The proof never reveals the secret or WHICH commitment (= which delivery) it is.
+//    The server uses the secret in memory for this one call and doesn't store it.
 //
 // 3. One review per delivery. The proof also publishes   nullifier = hash(secret),
 //    with a different domain tag. The same secret always gives the same nullifier, so a
