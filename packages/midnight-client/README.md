@@ -75,7 +75,16 @@ packages/midnight-client/
 │   ├── browser.ts            # submitReview, readSellerState, readReviews, readSellerOnChain (browser-safe)
 │   ├── types.ts              # MidnightReader, MidnightClient, MidnightReviewRecord, OnChainSellerVerificationData
 │   ├── hashes.ts             # computeCommitment / computeNullifier = the contract's pureCircuits
-│   ├── real/                 # step 3–4: providers, reader, operator client, browser reads
+│   ├── real/
+│   │   ├── config.ts         # reads the Midnight env vars, names any missing one
+│   │   ├── indexer.ts        # GraphQL queries (timeout, retry) + contractActions WebSocket
+│   │   ├── ledger-state.ts   # decodes the contract state with the contract's own ledger()
+│   │   ├── reader.ts         # real MidnightReader (counters, append-only review order)
+│   │   ├── providers.ts      # operator wallet, indexer, proof server, zk keys (P1's wiring)
+│   │   ├── contract-calls.ts # registerSeller / addCommitment / submitReview transactions
+│   │   ├── operator-client.ts# real MidnightClient: one write at a time, error mapping
+│   │   └── operator-key-check.ts # is this seed the contract's operator key? (local only)
+│   ├── cli/check-preview.ts  # `check:preview` setup check
 │   └── mock/
 │       ├── mock-ledger.ts    # in-memory ledger, same checks and order as the contract
 │       ├── mock-client.ts    # MidnightClient on the mock ledger
@@ -103,7 +112,37 @@ pnpm proof-server                                   # from repo root: Docker pro
 pnpm --filter @trusttag/midnight-client test
 pnpm --filter @trusttag/midnight-client typecheck
 pnpm --filter @trusttag/midnight-client build
+pnpm --filter @trusttag/midnight-client check:preview   # real-mode setup check (read-only)
 ```
+
+## Real mode (Midnight Preview)
+
+Set `USE_MOCK_MIDNIGHT=false` and these in the root `.env` (values: `contracts/midnight/README.md` → Deployments):
+
+| Variable                                          | Used for                                                  |
+| ------------------------------------------------- | --------------------------------------------------------- |
+| `MIDNIGHT_NETWORK`                                | `preview`                                                 |
+| `MIDNIGHT_INDEXER_URL`, `MIDNIGHT_INDEXER_WS_URL` | reads (reader needs only these + the address)             |
+| `MIDNIGHT_CONTRACT_ADDRESS`                       | P1's deployed `VerifiedBuyers`                            |
+| `MIDNIGHT_NODE_URL`, `PROOF_SERVER_URL`           | writes (operator client)                                  |
+| `MIDNIGHT_OPERATOR_SEED`                          | **secret**, writes only; must be the key P1 deployed with |
+
+Before the first real write:
+
+```bash
+pnpm --filter @trusttag/midnight-contract compile   # once: creates the proving keys (needs the compact CLI)
+pnpm proof-server                                   # leave running
+pnpm --filter @trusttag/midnight-client check:preview
+```
+
+`check:preview` is read-only and prints no secrets. It checks the proof server version, that the contract is on the indexer, that `MIDNIGHT_OPERATOR_SEED` is the contract's operator key (compared locally with the stored hash), and that the proving keys exist.
+
+How real mode behaves:
+
+- **Reads** need no secret. `listReviews` numbers reviews in the order they reached the ledger: the contract keeps them in an unordered Map, so the reader replays the contract's actions (WebSocket `contractActions`) once and caches the result.
+- **Writes** start the operator wallet on the first call (the first sync can take minutes) and run one at a time. Each takes about 20–30 s (P1 measured 24 s).
+- `submitReviewServerSide` (Decision 004 = C) rejects a used pass from the ledger at once, without proving. Otherwise it proves on the server, and the secret is held in private state for that one call only.
+- `ChainRef.explorerUrl` is `null`: there is no public Midnight Preview explorer we can link to. To see a transaction, query the indexer, e.g. `{ contractAction(address: "<MIDNIGHT_CONTRACT_ADDRESS>") { __typename transaction { hash block { height } } } }` at `MIDNIGHT_INDEXER_URL`.
 
 ## Proof server setup
 
