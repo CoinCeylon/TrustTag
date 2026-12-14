@@ -166,6 +166,14 @@ This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re
 
 ## Setup Instructions
 
+> **Running on live Midnight:** TrustTag's contract is deployed on **Midnight Preview**, and reviews there use real zero-knowledge proofs. To run the server against it, set in `.env`:
+> 1. `USE_MOCK_MIDNIGHT=false` and `NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false`
+> 2. `MIDNIGHT_OPERATOR_SEED`: the 64-hex operator seed the contract was deployed with. To use your own wallet, [deploy your own contract](contracts/midnight/README.md#deploying-task-7).
+>
+> Both are required: without the seed, the server won't start in live mode. Reading Midnight (**Verify independently**, `anchor:verify`) never needs a seed.
+>
+> **Just want to try it?** The default quick start needs no wallet or seed. It runs the full flow locally against a simulated Midnight ledger.
+
 ### Option A: Docker (fastest)
 
 Requires Docker (or OrbStack / Docker Desktop) with Compose v2. No `.env` file or secrets are needed for mock mode.
@@ -227,7 +235,7 @@ pnpm --filter @trusttag/demo-courier dev
 pnpm --filter @trusttag/server demo:setup
 ```
 
-**Real Midnight Preview (optional):** set `USE_MOCK_MIDNIGHT=false`, `NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false` and `MIDNIGHT_OPERATOR_SEED` (a funded Preview wallet) in `.env`. Then:
+**Real Midnight Preview (optional):** set `USE_MOCK_MIDNIGHT=false`, `NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false` and `MIDNIGHT_OPERATOR_SEED` (the contract's operator seed, see above) in `.env`. Then:
 - start the proof server with `pnpm proof-server`
 - run `pnpm --filter @trusttag/midnight-client wallet:sync` once (about 15 minutes; it prints `WALLET READY`)
 - start the server as above
