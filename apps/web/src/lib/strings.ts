@@ -387,7 +387,7 @@ export const STRINGS = {
           },
           {
             label: "Courier's system",
-            href: "/demo-courier.html",
+            href: "/demo-courier",
             action: "Mark delivered",
           },
           {

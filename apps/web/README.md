@@ -31,7 +31,8 @@ Next.js (App Router) · TypeScript · Tailwind CSS · data fetching with `fetch`
 | `/embed/[slug]`             | Seller's website (iframe)    | Compact widget: rating, counts, last 3 reviews, "Verify" links, "Powered by TrustTag"                                                                                                                                                                                                                                    | trust, reviews                                                     |
 | `public/widget.js`          | Seller's website             | One-line script that inserts the `/embed/[slug]` iframe: `<script src=".../widget.js" data-seller="slug"></script>`                                                                                                                                                                                                      | —                                                                  |
 | `/s/[slug]/opengraph-image` | WhatsApp / Facebook previews | **Link preview card** generated from live data: name, ★ rating, "N verified deliveries"                                                                                                                                                                                                                                  | trust                                                              |
-| `/demo-shop`                | Demo only                    | Fake shop website with the widget embedded                                                                                                                                                                                                                                                                               | —                                                                  |
+| `/demo-shop`                | Demo only                    | Redirects to the demo shop, a separate site (`apps/demo-shop`, port 3001)                                                                                                                                                                                                                                                |
+| `/demo-courier`             | Demo only                    | Redirects to the demo courier, a separate site (`apps/demo-courier`, port 3002)                                                                                                                                                                                                                                          |
 
 ## Folder layout
 
@@ -72,7 +73,7 @@ apps/web/
 - A seller adds the widget to any website with one line (copied from their dashboard):
   `<script src="https://<web>/widget.js" data-seller="<slug>" async></script>`.
   `widget.js` puts `/embed/<slug>` in an iframe right after that line and sizes it to fit
-  (the embed page posts its height with `postMessage`). `/demo-shop` shows it on a sample shop.
+  (the embed page posts its height with `postMessage`). `apps/demo-shop` shows it on a sample shop.
 - `/s/<slug>/opengraph-image` is the WhatsApp / Facebook preview picture. Those apps fetch it
   from the internet, so it only shows when `WEB_BASE_URL` is a public address, not `localhost`.
 

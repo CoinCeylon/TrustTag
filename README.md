@@ -171,7 +171,7 @@ This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re
 Requires Docker (or OrbStack / Docker Desktop) with Compose v2. No `.env` file or secrets are needed for mock mode.
 
 ```bash
-# Default mock mode (website on :3000, API on :4000, demo seller auto-seeded):
+# Default mock mode (website on :3000, demo shop on :3001, demo courier on :3002, API on :4000, demo seller auto-seeded):
 docker compose up --build
 
 # Mock mode + optional Cardano anchor API (port :4100):
@@ -192,7 +192,9 @@ docker compose --profile real --profile anchor down
 
 | Service | URL | Notes |
 | --- | --- | --- |
-| Website | http://localhost:3000 | Start at `/demo` (presenter guide) · Demo seller trust page: `/s/nimmis-batiks` · Demo shop: `/demo-shop` |
+| Website | http://localhost:3000 | Start at `/demo` (presenter guide) · Demo seller trust page: `/s/nimmis-batiks` |
+| Demo shop | http://localhost:3001 | Demo only: the connected seller's own website, separate from TrustTag |
+| Demo courier | http://localhost:3002 | Demo only: the courier's own delivery tracking, separate from TrustTag |
 | Server API | http://localhost:4000/api | Health check: `/api/health` |
 | Anchor proof API (`--profile anchor`) | http://localhost:4100 | Health check: `/health` · Latest checkpoint: `/checkpoints/latest` |
 | Proof server (`--profile real`) | http://localhost:6300 | Midnight `proof-server:9.0.2` (bound to `127.0.0.1`) |
@@ -214,9 +216,12 @@ cp .env.example .env
 # 3. Database
 pnpm --filter @trusttag/server db:push
 
-# 4. Run the API (port 4000) and the website (port 3000) in two terminals
+# 4. Run the API (port 4000), the website (port 3000), the demo shop (port 3001)
+#    and the demo courier (port 3002), each in its own terminal
 pnpm --filter @trusttag/server dev
 pnpm --filter @trusttag/web dev
+pnpm --filter @trusttag/demo-shop dev
+pnpm --filter @trusttag/demo-courier dev
 
 # 5. Create the two demo sellers, then open http://localhost:3000/demo
 pnpm --filter @trusttag/server demo:setup
@@ -250,7 +255,7 @@ Open **`/demo`** on the website. It's a presenter guide with two sellers:
 | Seller | Story | Pages |
 | --- | --- | --- |
 | **Amaya's Cakes** (manual) | Takes orders on WhatsApp; adds them in the dashboard; the rider taps Delivered | `/dashboard/amayas-cakes` → `/rider` → `/dev/sms` → `/s/amayas-cakes` |
-| **Nimmi's Batiks** (connected) | Own website and courier; nobody touches TrustTag | `/demo-shop` (Buy now) → `/dashboard/nimmis-batiks` (appears by itself) → `/demo-courier.html` (Mark delivered) → `/dev/sms` |
+| **Nimmi's Batiks** (connected) | Own website and courier; nobody touches TrustTag | Demo shop, http://localhost:3001 (Buy now) → `/dashboard/nimmis-batiks` (appears by itself) → Demo courier, http://localhost:3002 (Mark delivered) → `/dev/sms` |
 
 `/dev/sms` is a demo phone inbox; real buyers get a normal SMS. Without a browser, `pnpm --filter @trusttag/server webhook:demo -- --seller nimmis-batiks` plays the shop and the courier from the terminal.
 
@@ -286,6 +291,8 @@ TrustTag/
 ├── apps/
 │   ├── server/                   # P4 · REST API, SQLite/Prisma DB, mock courier & SMS, fraud flags
 │   ├── web/                      # P5 · Next.js frontend (P2: proof step, P3: VerifyPanel & optional/)
+│   ├── demo-shop/                # Demo only: the seller's own website (port 3001)
+│   ├── demo-courier/             # Demo only: the courier's own delivery tracking (port 3002)
 │   └── anchor/                   # P3 · Optional Cardano Preprod anchor service, HTTP proof API & CLI
 ├── docs/
 │   ├── INTERFACES.md             # Contract between all packages (types, routes, hashes, env vars)

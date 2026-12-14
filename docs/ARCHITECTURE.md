@@ -20,6 +20,20 @@ apps/web (P5)  ──REST──▶  apps/server (P4)
 
 `packages/shared` (P5) is imported by everyone: types, schemas, hash helpers, constants.
 
+### The demo shop and courier (demo only)
+
+The connected seller's website and the courier's delivery tracking stand in for other companies' systems, so each is its own site with its own server. They reach TrustTag only through the public webhooks and the widget:
+
+```
+apps/demo-shop :3001 ──POST /integrations/orders──────────▶ apps/server :4000
+     │
+     └──books the parcel (no phone or address)──▶ apps/demo-courier :3002
+                                                       │
+apps/server :4000 ◀──POST /integrations/delivery-events┘
+```
+
+The shop page also loads `widget.js` from `apps/web` (port 3000). Manual sellers don't use these sites: their rider uses TrustTag's own `/rider` page.
+
 ## The full flow, step by step
 
 | #   | What happens                                                                                                                   | Who's code                             | Chain                                  |

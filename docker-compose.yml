@@ -34,8 +34,9 @@ x-trusttag-build: &trusttag-build
     NEXT_PUBLIC_ANCHOR_API_URL: ${NEXT_PUBLIC_ANCHOR_API_URL:-http://localhost:4100}
 
 services:
-  # Express API + SQLite (Prisma). Also publishes port 3000 because `web` shares
-  # this container's network namespace so Next.js SSR reaches http://localhost:4000/api directly.
+  # Express API + SQLite (Prisma). Also publishes ports 3000-3002 because `web`, `demo-shop` and
+  # `demo-courier` share this container's network namespace, so they reach
+  # http://localhost:4000/api (and each other) directly.
   server:
     image: trusttag:local
     build: *trusttag-build
@@ -43,6 +44,8 @@ services:
     ports:
       - "4000:4000"
       - "3000:3000"
+      - "3001:3001"
+      - "3002:3002"
     environment:
       NODE_ENV: production
       WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
@@ -90,6 +93,50 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://127.0.0.1:3000/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  # Demo only: the seller's own shop website (Nimmi's Batiks), separate from TrustTag.
+  demo-shop:
+    image: trusttag:local
+    container_name: trusttag-demo-shop
+    network_mode: "service:server"
+    environment:
+      NODE_ENV: production
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+      # Called from this container, not from the browser.
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    command: ["pnpm", "--filter", "@trusttag/demo-shop", "start"]
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:3001/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  # Demo only: the courier's own delivery tracking website (Lanka Express), separate from TrustTag.
+  demo-courier:
+    image: trusttag:local
+    container_name: trusttag-demo-courier
+    network_mode: "service:server"
+    environment:
+      NODE_ENV: production
+      WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3000}
+      # Called from this container, not from the browser.
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    command: ["pnpm", "--filter", "@trusttag/demo-courier", "start"]
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:3002/"]
       interval: 5s
       timeout: 5s
       retries: 20
