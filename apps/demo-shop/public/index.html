@@ -3,12 +3,13 @@
   Demo only (DEMO_SCRIPT.md step 9): a sample website for the demo seller, Nimmi's Batiks.
   It is plain HTML on purpose, like a real small shop's site, and adds TrustTag with the same
   one line the seller copies from their dashboard (search for "widget.js" below).
-  Served at /demo-shop (see the rewrite in next.config.ts).
+  Served by apps/demo-shop on its own address (port 3001), separate from TrustTag. The server
+  fills in the {{…}} addresses.
 
-  Webhook demo (v1.2): "Buy now" plays the shop's own order system. It sends the order to
-  TrustTag's POST /integrations/orders (in real life the shop's server does this) and hands the
-  parcel to the demo courier (/demo-courier.html) through localStorage.
-  Options: ?seller=<slug> (default nimmis-batiks), ?api=<TrustTag API URL>.
+  Webhook demo (v1.2): "Buy now" sends the order to the shop's own server (POST /orders). That
+  server sends it to TrustTag's POST /integrations/orders and books the parcel with the demo
+  courier (apps/demo-courier, port 3002).
+  Options: ?seller=<slug> (default nimmis-batiks).
 -->
 <html lang="en">
   <head>
@@ -221,8 +222,8 @@
       Demo website for the TrustTag pitch. "Buy now" sends the order to TrustTag
       automatically (webhook). The "What buyers say" box is the real TrustTag
       widget, added with one line of code.
-      <a href="/demo-courier.html" target="_blank">Open the courier's system</a> ·
-      <a href="/">Back to TrustTag</a>
+      <a href="{{COURIER_URL}}" target="_blank">Open the courier's system</a> ·
+      <a href="{{TRUSTTAG_URL}}">Back to TrustTag</a>
     </div>
 
     <header>
@@ -313,7 +314,7 @@
           Every review comes from a buyer whose parcel was really delivered. We
           can't edit or delete them.
         </p>
-        <script src="/widget.js" data-seller="nimmis-batiks" async></script>
+        <script src="{{TRUSTTAG_URL}}/widget.js" data-seller="nimmis-batiks" async></script>
         <script>
           // Demo: ?seller=<slug> shows that seller's reviews (runs before the async widget).
           (function () {
@@ -358,11 +359,6 @@
         "use strict";
         var params = new URLSearchParams(location.search);
         var seller = params.get("seller") || "nimmis-batiks";
-        var api = (
-          params.get("api") ||
-          location.protocol + "//" + location.hostname + ":4000/api"
-        ).replace(/\/+$/, "");
-        var HANDOFF_KEY = "demo-courier-parcels";
 
         var dialog = document.getElementById("checkout");
         var form = document.getElementById("checkout-form");
@@ -411,18 +407,15 @@
         form.addEventListener("submit", function (event) {
           event.preventDefault();
           if (!current) return;
-          var orderNumber =
-            "NB-" + String(Math.floor(1000 + Math.random() * 9000));
           var body = {
             sellerSlug: seller,
-            externalOrderId: orderNumber,
             item: current.item,
             priceLkr: current.priceLkr,
             buyerPhone: form.phone.value.trim(),
             deliveryAddress: form.address.value.trim(),
           };
           submit.disabled = true;
-          fetch(api + "/integrations/orders", {
+          fetch("/orders", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify(body),
@@ -438,29 +431,20 @@
                 return json;
               });
             })
-            .then(function () {
-              // Hand the parcel to the courier (only what a courier label needs, no phone).
-              var parcels = JSON.parse(
-                localStorage.getItem(HANDOFF_KEY) || "[]",
-              );
-              parcels.unshift({
-                sellerSlug: seller,
-                shopName: "Nimmi's Batiks",
-                externalOrderId: orderNumber,
-                item: current.item,
-                status: "in_transit",
-              });
-              localStorage.setItem(HANDOFF_KEY, JSON.stringify(parcels));
+            .then(function (order) {
               dialog.close();
               toast(
                 "<b>Order " +
-                  orderNumber +
+                  order.orderNumber +
                   " placed.</b><br>Shop system → TrustTag webhook sent. " +
-                  "It is now on the seller's TrustTag dashboard.",
+                  "It is now on the seller's TrustTag dashboard." +
+                  (order.courierNotified
+                    ? ""
+                    : "<br>The courier's system is not running, so no parcel was booked."),
               );
             })
             .catch(function (err) {
-              toast("<b>Could not reach TrustTag.</b><br>" + err.message, true);
+              toast("<b>Order not placed.</b><br>" + err.message, true);
             })
             .then(function () {
               submit.disabled = false;

@@ -1,10 +1,10 @@
 <!doctype html>
 <!--
   Demo only: the courier company's own tracking system ("Lanka Express"), for the v1.2 webhook
-  demo. It is not part of TrustTag. Parcels arrive from the demo shop (/demo-shop) through
-  localStorage. "Mark delivered" sends TrustTag's POST /integrations/delivery-events, as a real
-  courier's server would. The rider never opens TrustTag.
-  Options: ?api=<TrustTag API URL> (default: this host, port 4000).
+  demo. It is not part of TrustTag. Served by apps/demo-courier on its own address (port 3002).
+  Parcels arrive from the demo shop's server (apps/demo-shop). "Mark delivered" asks the
+  courier's own server to send TrustTag's POST /integrations/delivery-events. The rider never
+  opens TrustTag.
 -->
 <html lang="en">
   <head>
@@ -133,7 +133,7 @@
   <body>
     <div class="demo-note">
       Demo: a courier company's own system, not TrustTag. "Mark delivered" sends
-      TrustTag a delivery webhook. <a href="/demo-shop" target="_blank">Open the shop</a>
+      TrustTag a delivery webhook. <a href="{{SHOP_URL}}" target="_blank">Open the shop</a>
     </div>
     <header>
       <h1>Lanka Express · Dispatch</h1>
@@ -148,22 +148,36 @@
     <script>
       (function () {
         "use strict";
-        var params = new URLSearchParams(location.search);
-        var api = (
-          params.get("api") ||
-          location.protocol + "//" + location.hostname + ":4000/api"
-        ).replace(/\/+$/, "");
-        var COURIER_ID = "mock-courier-1";
-        var KEY = "demo-courier-parcels";
+        var REFRESH_MS = 2000;
         var list = document.getElementById("list");
         var busy = {};
         var notes = {};
+        var parcels = [];
+        var shown = null;
 
-        function load() {
-          return JSON.parse(localStorage.getItem(KEY) || "[]");
+        function requestJson(url, options) {
+          return fetch(url, options).then(function (res) {
+            if (res.status === 204) return null;
+            return res.json().then(function (json) {
+              if (!res.ok) {
+                throw new Error((json && json.error && json.error.message) || "HTTP " + res.status);
+              }
+              return json;
+            });
+          });
         }
-        function save(parcels) {
-          localStorage.setItem(KEY, JSON.stringify(parcels));
+        /** Reads the route again; redraws only on a change, so a click is never lost. */
+        function refresh() {
+          return requestJson("/parcels")
+            .then(function (json) {
+              if (shown === JSON.stringify(json.items)) return;
+              shown = JSON.stringify(json.items);
+              parcels = json.items;
+              render();
+            })
+            .catch(function () {
+              // The courier's server is restarting: keep the list, try again on the next tick.
+            });
         }
         function text(tag, className, value) {
           var el = document.createElement(tag);
@@ -173,7 +187,6 @@
         }
 
         function render() {
-          var parcels = load();
           list.textContent = "";
           if (parcels.length === 0) {
             list.appendChild(
@@ -191,13 +204,13 @@
             info.appendChild(
               text("span", "badge" + (delivered ? " done" : ""), delivered ? "Delivered" : "In transit"),
             );
-            var note = notes[p.externalOrderId];
+            var note = notes[p.id];
             if (note) info.appendChild(text("div", "log" + (note.error ? " error" : ""), note.text));
             row.appendChild(info);
             if (!delivered) {
-              var btn = text("button", "", busy[p.externalOrderId] ? "Sending…" : "Mark delivered");
+              var btn = text("button", "", busy[p.id] ? "Sending…" : "Mark delivered");
               btn.type = "button";
-              btn.disabled = !!busy[p.externalOrderId];
+              btn.disabled = !!busy[p.id];
               btn.addEventListener("click", function () {
                 deliver(p);
               });
@@ -208,34 +221,12 @@
         }
 
         function deliver(parcel) {
-          var id = parcel.externalOrderId;
+          var id = parcel.id;
           busy[id] = true;
           notes[id] = { text: "Courier system → TrustTag webhook sent. Saving proof on Midnight…" };
           render();
-          fetch(api + "/integrations/delivery-events", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              sellerSlug: parcel.sellerSlug,
-              externalOrderId: id,
-              courierId: COURIER_ID,
-              deliveredAt: new Date().toISOString(),
-            }),
-          })
-            .then(function (res) {
-              return res.json().then(function (json) {
-                if (!res.ok) {
-                  throw new Error((json && json.error && json.error.message) || "HTTP " + res.status);
-                }
-                return json;
-              });
-            })
+          requestJson("/parcels/" + id + "/deliver", { method: "POST" })
             .then(function () {
-              var parcels = load();
-              parcels.forEach(function (p) {
-                if (p.externalOrderId === id) p.status = "delivered";
-              });
-              save(parcels);
               notes[id] = { text: "TrustTag confirmed. The buyer got their review link by SMS." };
             })
             .catch(function (err) {
@@ -244,18 +235,17 @@
             .then(function () {
               busy[id] = false;
               render();
+              return refresh();
             });
         }
 
         document.getElementById("clear").addEventListener("click", function () {
-          save([]);
-          render();
+          requestJson("/parcels", { method: "DELETE" }).then(refresh, refresh);
         });
-        // New parcels from the shop tab show up without a reload.
-        window.addEventListener("storage", function (event) {
-          if (event.key === KEY) render();
-        });
+        // New parcels from the shop show up without a reload.
+        setInterval(refresh, REFRESH_MS);
         render();
+        refresh();
       })();
     </script>
   </body>

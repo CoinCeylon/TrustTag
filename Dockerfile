@@ -1,4 +1,4 @@
-# Multi-service image for TrustTag (server, web, and optional Cardano anchor).
+# Multi-service image for TrustTag (server, web, demo shop, demo courier, and optional Cardano anchor).
 # Uses Debian bookworm-slim + Node 22 (matches .nvmrc) for Prisma SQLite and Midnight SDK support.
 FROM node:22-bookworm-slim AS base
 
@@ -25,6 +25,8 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/server/prisma/schema.prisma apps/server/prisma/schema.prisma
 COPY apps/web/package.json apps/web/package.json
 COPY apps/anchor/package.json apps/anchor/package.json
+COPY apps/demo-shop/package.json apps/demo-shop/package.json
+COPY apps/demo-courier/package.json apps/demo-courier/package.json
 
 RUN pnpm install --frozen-lockfile
 
@@ -74,4 +76,4 @@ RUN if [ "$COMPILE_MIDNIGHT_KEYS" = "true" ]; then \
 RUN pnpm build \
   && mkdir -p /data /anchor-data /root/.trusttag/wallet-state
 
-EXPOSE 3000 4000 4100
+EXPOSE 3000 3001 3002 4000 4100
