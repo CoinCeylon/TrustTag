@@ -4,6 +4,8 @@
 
 Built on **Midnight** (zero-knowledge privacy), with an optional independent witness on **Cardano**. **Test networks only, no real money.**
 
+> **Demo video:** [watch on YouTube](https://youtu.be/vgLAUTQOeG8)
+
 ---
 
 ## Project Overview
