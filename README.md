@@ -291,5 +291,10 @@ TrustTag/
 │   ├── DECISIONS.md              # Architecture decision log
 │   └── TEAM_WORKFLOW.md          # Phases, sync points, Git and interface-change process
 ├── Dockerfile                    # Multi-stage Node 22 build (optional Compact key compile)
-└── docker-compose.yml            # Mock default, plus optional `real` and `anchor` profiles
+├── docker-compose.yml            # Mock default, plus optional `real` and `anchor` profiles
+└── LICENSE                       # Apache License 2.0
 ```
+
+## License
+
+TrustTag is open source under the [Apache License 2.0](LICENSE).
