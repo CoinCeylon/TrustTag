@@ -1,5 +1,7 @@
 # contracts/cardano · Aiken contracts
 
+> **Not built in v1.1.** This is a design only; there is no code here. The working Cardano part is [`apps/anchor`](../../apps/anchor/README.md).
+
 **Owner: P3 · Cardano Lead.** Review buddy: P2. Code owner reviews: P3 + P4.
 
 Two small Aiken contracts that make TrustTag's public record on Cardano Preprod permanent and checkable.
