@@ -4,7 +4,11 @@
 
 Built on **Midnight** (zero-knowledge privacy), with an optional independent witness on **Cardano**. **Test networks only, no real money.**
 
-> **Demo video:** [watch on YouTube](https://youtu.be/vgLAUTQOeG8)
+## ▶️ Demo video
+
+[![Watch the TrustTag demo on YouTube](https://img.youtube.com/vi/vgLAUTQOeG8/hqdefault.jpg)](https://youtu.be/vgLAUTQOeG8)
+
+**[Watch the demo on YouTube →](https://youtu.be/vgLAUTQOeG8)**
 
 ---
 
