@@ -12,9 +12,11 @@ export const STRINGS = {
       home: "Home",
       rider: "Rider app",
       sms: "Demo SMS",
+      demo: "Demo guide",
     },
     footer: "TrustTag · 51%",
-    footerDemoGuide: "Demo guide",
+    footerDemoGuide: "Open the demo guide",
+    footerDemoHint: "New here? See the whole flow step by step.",
   },
   common: {
     loading: "Loading…",

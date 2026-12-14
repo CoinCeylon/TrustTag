@@ -4,6 +4,7 @@
  * TrustTag header and footer around every page, except the widget (/embed/…), which lives
  * inside other people's websites and must show only itself.
  */
+import { PlayCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -56,7 +57,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             {STRINGS.app.name}
           </Link>
           {isBuyerPage ? (
-            <span className="text-xs text-white/70">{STRINGS.app.headerNote}</span>
+            <span className="text-xs text-white/70">
+              {STRINGS.app.headerNote}
+            </span>
           ) : (
             <nav
               aria-label="Primary"
@@ -92,21 +95,37 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               >
                 {STRINGS.app.nav.sms}
               </Link>
+              <Link
+                href="/demo"
+                className={`rounded-lg px-2.5 py-1.5 font-semibold transition-colors ${
+                  pathname.startsWith("/demo")
+                    ? "bg-white/10 text-accent"
+                    : "bg-accent text-ink hover:bg-accent-dark"
+                }`}
+              >
+                {STRINGS.app.nav.demo}
+              </Link>
             </nav>
           )}
         </div>
       </header>
       <main className={`mx-auto ${widthClass} px-4 py-6`}>{children}</main>
       <footer
-        className={`mx-auto ${widthClass} px-4 pb-10 text-center text-xs text-ink/70`}
+        className={`mx-auto ${widthClass} flex flex-col items-center gap-3 px-4 pb-10 text-center text-xs text-ink/70`}
       >
-        {STRINGS.app.footer} ·{" "}
-        <Link
-          href="/demo"
-          className="font-semibold text-primary underline-offset-2 hover:underline"
-        >
-          {STRINGS.app.footerDemoGuide}
-        </Link>
+        {!isBuyerPage && !pathname.startsWith("/demo") && (
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-ink/70">{STRINGS.app.footerDemoHint}</p>
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-ink shadow-md transition-colors hover:bg-accent-dark"
+            >
+              <PlayCircle size={18} strokeWidth={2} aria-hidden />
+              {STRINGS.app.footerDemoGuide}
+            </Link>
+          </div>
+        )}
+        <span>{STRINGS.app.footer}</span>
       </footer>
     </>
   );
