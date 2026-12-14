@@ -4,8 +4,6 @@
 
 Built on **Midnight** (zero-knowledge privacy), with an optional independent witness on **Cardano**. **Test networks only, no real money.**
 
-> **Demo video:** _link coming soon_
-
 ---
 
 ## Project Overview
@@ -17,7 +15,7 @@ Built on **Midnight** (zero-knowledge privacy), with an optional independent wit
 1. **Verified delivery:** when a courier confirms a delivery, Midnight records a cryptographic commitment. The buyer then gets a private, one-time review link by SMS. The pass sits after `#` in the URL, so opening the link sends it nowhere. On submit it goes once to our proof route, which never stores or logs it. _In the prototype, delivery confirmation is simulated. In production the link is sent at the point of payment (see [Viability & Sustainability](#viability--sustainability))._
 2. **Anonymous, one-time review (Midnight):** the buyer proves in zero knowledge that they hold a valid delivery pass for that seller, without revealing which order, phone number or address it came from. A one-time nullifier stops double reviews, and nobody, not even the seller, can delete a review.
 3. **Verify independently (in the browser):** any visitor can click **Verify independently** on a trust page. Their browser reads Midnight directly, recounts deliveries and ratings, and re-hashes every review's text, without trusting TrustTag's server.
-4. **Optional Cardano witness:** a separate, one-way anchor service regularly fingerprints the whole Midnight review log into one Merkle root and writes it to **Cardano Preprod** transaction metadata (label `7374`). It can be switched off (`ENABLE_ANCHOR=false`) or deleted without affecting the core product.
+4. **Optional Cardano witness:** a separate, one-way service writes a fingerprint (Merkle root) of the Midnight review log to **Cardano Preprod**, so anyone can later prove the log wasn't rewritten. The core product works without it (see [How Cardano is integrated](#how-cardano-is-integrated-optional-one-way)).
 
 ---
 
@@ -30,7 +28,7 @@ Built on **Midnight** (zero-knowledge privacy), with an optional independent wit
   - **Manual (WhatsApp / Facebook Marketplace):** add an order in the dashboard; the rider taps "Delivered".
   - **Connected (own website and courier):** two webhooks, `POST /api/integrations/orders` and `POST /api/integrations/delivery-events`. Orders and deliveries arrive by themselves, and repeats are safe. The dashboard's "Share & connect" tab shows the seller what to send.
 - **Share anywhere:** trust link, QR code, a live badge image, a one-line website widget, link previews for WhatsApp and Facebook, and a public read-only reviews API.
-- **Verify independently:** browser-side recount against Midnight, plus an optional Cardano Merkle-root anchor with a key-free `anchor:verify` command.
+- **Verify independently:** any visitor's browser recounts the reviews straight from Midnight; the optional Cardano checkpoint can be re-checked with one key-free command.
 - **Fraud signals:** automatic flags for repeated buyer phones or addresses and sudden bursts of orders.
 - **Privacy by design:** buyer phone and address never leave the seller's dashboard (masked for couriers), and reviews carry no order ID.
 
@@ -65,7 +63,7 @@ Built on **Midnight** (zero-knowledge privacy), with an optional independent wit
 
 ### How Cardano is integrated (optional, one-way)
 
-`apps/anchor` reads the Midnight review log, computes a Merkle root (`packages/anchor-core`) and writes it to Cardano Preprod metadata (label `7374`). Anyone can re-check a checkpoint with `anchor:verify`, without keys. Core code never imports the anchor; `check:one-way` enforces this.
+`apps/anchor` reads the Midnight review log, computes a Merkle root (`packages/anchor-core`) and writes it to Cardano Preprod metadata (label `7374`). It runs hourly by default, can be switched off (`ENABLE_ANCHOR=false`) or deleted without affecting the core product, and anyone can re-check a checkpoint with `anchor:verify`, without keys (see [Live Testnet Deployments](#live-testnet-deployments)). Core code never imports the anchor; `check:one-way` enforces this.
 
 ### Architecture and privacy
 
@@ -146,9 +144,9 @@ ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
   pnpm --filter @trusttag/anchor anchor:verify -- --tx 9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a
 ```
 
-The variables override a local .env, which may have the Cardano anchor switched off.
+The variables override your `.env`, where the Cardano anchor is off by default.
 
-This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `529676` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
+This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads our contract's state at Midnight Preview block `529676` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
 
 ---
 
@@ -158,7 +156,7 @@ This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re
 - **Courier partnerships:** couriers already confirm deliveries and collect cash on delivery. One webhook turns that into verified reviews, a feature they can offer their sellers.
 - **Business model (planned):** free for small sellers; paid plans for shops that want integrations, analytics and a branded widget; per-delivery fees from courier partners.
 - **Low running cost:** a small Node server and SQLite (easy to move to Postgres), with Midnight for proofs. The optional Cardano anchor is one transaction per checkpoint.
-- **Maintainable:** typed shared contracts (`packages/shared`, `docs/INTERFACES.md`), tests in every package, CI on every pull request, and Docker for one-command setup.
+- **Maintainable:** typed shared contracts (`packages/shared`, `docs/INTERFACES.md`), tests in every package, CI on every pull request, and a Docker setup.
 - **Review link at the point of payment (future):** in the prototype, the courier step that triggers the review link is simulated and not locked down, so a seller could in principle mark their own orders delivered. In production, the link will be sent only when an independent party confirms the buyer has paid: the payment provider for prepaid orders, or the courier when it collects cash on delivery. The seller never controls when a link goes out, and every fake review would cost a real, paid-for order.
 - **Next steps:** the payment-triggered review link above (payment-gateway and courier cash-on-delivery webhooks with signed keys), seller login, ready-made Shopify, WooCommerce and courier connectors, real SMS delivery, then Midnight mainnet when available.
 
@@ -166,13 +164,11 @@ This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re
 
 ## Setup Instructions
 
-> **Running on live Midnight:** TrustTag's contract is deployed on **Midnight Preview**, and reviews there use real zero-knowledge proofs. To run the server against it, set in `.env`:
-> 1. `USE_MOCK_MIDNIGHT=false` and `NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false`
-> 2. `MIDNIGHT_OPERATOR_SEED`: the 64-hex operator seed the contract was deployed with. To use your own wallet, [deploy your own contract](contracts/midnight/README.md#deploying-task-7).
+> **Run it on real Midnight Preview:** writing to Midnight (new sellers, deliveries, reviews) needs the wallet that deployed the contract, and ours is private. So you deploy **your own copy** of the contract with your own free test wallet. One script does it: see [Run on real Midnight Preview (your own wallet)](#run-on-real-midnight-preview-your-own-wallet). Reading Midnight (**Verify independently**, `anchor:verify`) never needs a wallet.
 >
-> Both are required: without the seed, the server won't start in live mode. Reading Midnight (**Verify independently**, `anchor:verify`) never needs a seed.
+> **Just want a quick look first?** Option A or B below runs the full flow in mock mode (a simulated Midnight ledger, no wallet).
 >
-> **Just want to try it?** The default quick start needs no wallet or seed. It runs the full flow locally against a simulated Midnight ledger.
+> **Finding your way:** after setup, open http://localhost:3000/demo. The **Open the demo guide** button at the bottom of every page leads there; the top bar has **Rider app**, **Demo SMS** (the demo phone inbox) and **Demo guide**.
 
 ### Option A: Docker (fastest)
 
@@ -182,20 +178,13 @@ Requires Docker (or OrbStack / Docker Desktop) with Compose v2. No `.env` file o
 # Default mock mode (website on :3000, demo shop on :3001, demo courier on :3002, API on :4000, demo seller auto-seeded):
 docker compose up --build
 
-# Mock mode + optional Cardano anchor API (port :4100):
-NEXT_PUBLIC_ENABLE_ANCHOR=true docker compose --profile anchor up --build
-
-# Real Midnight Preview mode (set MIDNIGHT_OPERATOR_SEED in .env or shell; 4–6 GB RAM recommended):
+# Real Midnight Preview mode (first run the real-Midnight setup script below, so .env has your own seed and contract; 4–6 GB RAM recommended).
+# Then create the demo sellers: docker compose exec server pnpm --filter @trusttag/server demo:setup
 USE_MOCK_MIDNIGHT=false NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false COMPILE_MIDNIGHT_KEYS=true \
   SEED_DEMO_DATA=false docker compose --profile real up --build
 
-# Real Midnight Preview + real Cardano Preprod anchor (also set CARDANO_ANCHOR_MNEMONIC in .env):
-USE_MOCK_MIDNIGHT=false NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false COMPILE_MIDNIGHT_KEYS=true \
-  SEED_DEMO_DATA=false ENABLE_ANCHOR=true NEXT_PUBLIC_ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
-  docker compose --profile real --profile anchor up --build
-
 # Stop all services:
-docker compose --profile real --profile anchor down
+docker compose --profile real down
 ```
 
 | Service | URL | Notes |
@@ -204,7 +193,6 @@ docker compose --profile real --profile anchor down
 | Demo shop | http://localhost:3001 | Demo only: the connected seller's own website, separate from TrustTag |
 | Demo courier | http://localhost:3002 | Demo only: the courier's own delivery tracking, separate from TrustTag |
 | Server API | http://localhost:4000/api | Health check: `/api/health` |
-| Anchor proof API (`--profile anchor`) | http://localhost:4100 | Health check: `/health` · Latest checkpoint: `/checkpoints/latest` |
 | Proof server (`--profile real`) | http://localhost:6300 | Midnight `proof-server:9.0.2` (bound to `127.0.0.1`) |
 
 > **First run in real mode:** `COMPILE_MIDNIGHT_KEYS=true` installs Compact `0.37.0` and builds proving keys inside the image (~2–4 min, cached afterwards). The first operator wallet sync on Midnight Preview takes ~15 min and is persisted in the `trusttag-wallet-state` volume so later restarts take ~8 s.
@@ -235,12 +223,81 @@ pnpm --filter @trusttag/demo-courier dev
 pnpm --filter @trusttag/server demo:setup
 ```
 
-**Real Midnight Preview (optional):** set `USE_MOCK_MIDNIGHT=false`, `NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false` and `MIDNIGHT_OPERATOR_SEED` (the contract's operator seed, see above) in `.env`. Then:
-- start the proof server with `pnpm proof-server`
-- run `pnpm --filter @trusttag/midnight-client wallet:sync` once (about 15 minutes; it prints `WALLET READY`)
-- start the server as above
+### Run on real Midnight Preview (your own wallet)
 
-Each on-chain step then takes about 30 s.
+**Needs:** Linux, macOS or Windows with WSL2 (Ubuntu); Node.js 22 and pnpm (`corepack enable`); Docker running; `curl` and `openssl`. **Time:** about 30–45 minutes the first time, mostly waiting.
+
+**1. Run the setup script** from the repo root:
+
+```bash
+bash apps/server/scripts/midnight-setup.sh
+```
+
+It runs these steps in order and stops with a clear message if one fails:
+
+1. `pnpm install`, `pnpm build`, creates `.env` from `.env.example` (Preview URLs already set) and the database.
+2. Installs the Compact toolchain 0.37.0 if needed and compiles the contract's proving keys.
+3. Creates **your wallet seed** in `.env` (never printed) and switches `.env` to real Midnight.
+4. Starts the Midnight proof server (Docker, port 6300).
+5. Deploys your contract. **Here you act once:** it prints `Operator address: mn_addr_preview1…`. Copy that address, open **https://faucet.preview.midnight.network/**, paste it and request test tNIGHT (free). Leave the script running: it waits for the funds, deploys, and saves `MIDNIGHT_CONTRACT_ADDRESS` in `.env`.
+6. Syncs the wallet (about 15 minutes the first time; ends with `WALLET READY`).
+
+**2. Start TrustTag**, each command in its own terminal:
+
+```bash
+pnpm --filter @trusttag/server dev
+pnpm --filter @trusttag/web dev
+pnpm --filter @trusttag/demo-shop dev
+pnpm --filter @trusttag/demo-courier dev
+```
+
+**3. Wait for the server log `Operator wallet ready`**, then create the two demo sellers (about 30 s each on Midnight) and open **http://localhost:3000/demo**:
+
+```bash
+pnpm --filter @trusttag/server demo:setup
+```
+
+`http://localhost:4000/api/health` now shows `"midnight":"real"`. Each step that writes to Midnight (new seller, delivery, review) takes about 25–30 s, because it is proved and confirmed on Midnight Preview. **Verify independently** on a trust page reads your contract straight from the Midnight indexer.
+
+<details>
+<summary><b>The same steps by hand</b> (if you prefer not to run the script)</summary>
+
+```bash
+pnpm install && pnpm build
+cp .env.example .env
+pnpm --filter @trusttag/server db:push
+
+# Compact toolchain + proving keys
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/midnightntwrk/compact/releases/download/compact-v0.5.3/compact-installer.sh | sh
+compact update 0.37.0
+pnpm --filter @trusttag/midnight-contract compile
+
+# Your wallet seed (keep .env private), and real mode
+echo "MIDNIGHT_OPERATOR_SEED=$(openssl rand -hex 32)" >> .env
+# then edit .env: USE_MOCK_MIDNIGHT=false and NEXT_PUBLIC_USE_MOCK_MIDNIGHT=false
+
+# Proof server (leave running in its own terminal)
+pnpm proof-server
+
+# Deploy: paste the printed "Operator address" into https://faucet.preview.midnight.network/
+pnpm --filter @trusttag/midnight-contract run deploy
+
+# Optional check (proof server, contract, seed, keys), then sync the wallet
+pnpm --filter @trusttag/midnight-client check:preview
+pnpm --filter @trusttag/midnight-client wallet:sync
+```
+
+Then continue with steps 2–3 above.
+</details>
+
+**If something goes wrong**
+
+| What you see | What to do |
+| --- | --- |
+| The deploy keeps waiting after printing the address | Check you requested tNIGHT for exactly that address. After the funds arrive, the wallet needs a few minutes to build up DUST (the fee token). |
+| "TrustTag's Midnight wallet is still starting up" | The server's wallet is still syncing. Wait for `Operator wallet ready`, then try again. |
+| "Midnight is slow to confirm. It may still go through" | Wait 30 s and refresh; don't submit the same review link twice. |
+| "The proof server did not start" | Start Docker, then run the script again (it keeps your seed; re-running deploys a new contract). |
 
 ### Test
 
@@ -302,7 +359,7 @@ TrustTag/
 │   └── midnight/                 # P1 · Compact ZK contract (VerifiedBuyers), tests & Preview deploy
 ├── packages/
 │   ├── shared/                   # P5 · Zod schemas, hash helpers, constants, error codes
-│   ├── midnight-client/          # P2 · TypeScript Midnight client, browser prover & mock
+│   ├── midnight-client/          # P2 · TypeScript Midnight client (server operator, browser reads) & mock
 │   └── anchor-core/              # P3 · Pure Merkle root, inclusion proofs & checkpoint schema
 ├── apps/
 │   ├── server/                   # P4 · REST API, SQLite/Prisma DB, mock courier & SMS, fraud flags
