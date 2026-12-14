@@ -227,6 +227,29 @@ pnpm --filter @trusttag/server demo:setup
 
 **Needs:** Linux, macOS or Windows with WSL2 (Ubuntu); Node.js 22 and pnpm (`corepack enable`); Docker running; `curl` and `openssl`. **Time:** about 30–45 minutes the first time, mostly waiting.
 
+<details>
+<summary><b>On Windows: set up WSL2 first</b> (one time, about 10–15 minutes)</summary>
+
+Midnight's Compact toolchain runs only on Linux or macOS, so on Windows everything below runs inside **WSL2** (Ubuntu), which is built into Windows 10/11.
+
+1. Open **PowerShell as Administrator** and run `wsl --install -d Ubuntu`. Restart the PC when asked, then open **Ubuntu** from the Start menu and create a username and password.
+2. Install **Docker Desktop** for Windows. In Docker Desktop → **Settings → Resources → WSL integration**, switch on **Ubuntu**.
+3. In the **Ubuntu** window, install Node.js 22 and pnpm:
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+   source ~/.bashrc
+   nvm install 22
+   corepack enable
+   ```
+4. Still in Ubuntu, clone the repo into your Linux home folder (faster than `/mnt/c`) and go into it:
+   ```bash
+   cd ~ && git clone https://github.com/CoinCeylon/TrustTag.git && cd TrustTag
+   ```
+5. Continue with step 1 below, in the same Ubuntu window. The website still opens in your normal Windows browser at http://localhost:3000.
+
+Don't use Git Bash or PowerShell for the steps below: the script stops with a message if you do.
+</details>
+
 **1. Run the setup script** from the repo root:
 
 ```bash

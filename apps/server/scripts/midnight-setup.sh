@@ -9,6 +9,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../../.."
 
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    echo "Please run this inside WSL2 (Ubuntu), not Git Bash: Midnight's Compact toolchain needs Linux or macOS."
+    exit 1
+    ;;
+esac
+
 COMPACT_INSTALLER="https://github.com/midnightntwrk/compact/releases/download/compact-v0.5.3/compact-installer.sh"
 FAUCET_URL="https://faucet.preview.midnight.network/"
 PROOF_SERVER_COMPOSE="packages/midnight-client/docker-compose.proof-server.yml"
@@ -38,11 +45,14 @@ fi
 pnpm --filter @trusttag/server db:push
 
 step "3/7 Compact toolchain 0.37.0 and the contract's proving keys"
-export PATH="$HOME/.local/bin:$PATH"
-if ! command -v compact >/dev/null 2>&1; then
+# Use Compact by its install path: on Windows, `compact` is also a built-in file-compression tool.
+COMPACT_BIN="$HOME/.local/bin/compact"
+if [ ! -x "$COMPACT_BIN" ]; then
   curl --proto '=https' --tlsv1.2 -LsSf "$COMPACT_INSTALLER" | sh
 fi
-compact update 0.37.0
+"$COMPACT_BIN" update 0.37.0
+# Put it first on the PATH so the contract's `compact compile` script finds this one.
+export PATH="$HOME/.local/bin:$PATH"
 pnpm --filter @trusttag/midnight-contract compile
 
 step "4/7 Your Midnight wallet seed"
