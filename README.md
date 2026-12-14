@@ -134,7 +134,7 @@ Judges and reviewers can inspect and verify our live testnet records directly (n
 | Component | Network | Record |
 | --- | --- | --- |
 | `VerifiedBuyers` contract | **Midnight Preview** | Address: `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd`<br>Deploy tx: `00c349373546afc7ead4803246ba6acb34ee4dedb629af74ee23304f7af3c13d8e` |
-| Cardano anchor checkpoint | **Cardano Preprod** | Tx: [`a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6`](https://preprod.cexplorer.io/tx/a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6)<br>Anchors Midnight Preview block `517772` (metadata label `7374`) |
+| Cardano anchor checkpoint | **Cardano Preprod** | Tx: [`9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a`](https://preprod.cexplorer.io/tx/9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a)<br>Anchors Midnight Preview block `529676`, 38 reviews (metadata label `7374`) |
 
 ### Verify the live checkpoint yourself (zero keys needed)
 
@@ -143,12 +143,12 @@ pnpm install
 pnpm --filter @trusttag/shared build
 pnpm --filter @trusttag/anchor-core build
 ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
-  pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
+  pnpm --filter @trusttag/anchor anchor:verify -- --tx 9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a
 ```
 
 The variables override a local .env, which may have the Cardano anchor switched off.
 
-This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `517772` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
+This command fetches the checkpoint from Cardano Preprod (via Koios Preprod), re-reads P1's contract state at Midnight Preview block `529676` via Midnight's public GraphQL indexer, recomputes the Merkle root, and confirms they match.
 
 ---
 
@@ -273,14 +273,22 @@ Uses **Koios Preprod** by default (free, no account or API key needed, since Blo
 
 ```bash
 # Offline mock mode (no blockchain needed):
-USE_MOCK_MIDNIGHT=true USE_MOCK_CARDANO=true pnpm --filter @trusttag/anchor anchor:once
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_MIDNIGHT=true USE_MOCK_CARDANO=true \
+  pnpm --filter @trusttag/anchor anchor:once
 
 # Live Midnight Preview -> mock Cardano:
-USE_MOCK_CARDANO=true pnpm --filter @trusttag/anchor anchor:once
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_MIDNIGHT=false USE_MOCK_CARDANO=true \
+  pnpm --filter @trusttag/anchor anchor:once
 
-# Start hourly anchor service + read-only proof API (port 4100):
-pnpm --filter @trusttag/anchor anchor:start
+# Start hourly anchor service + read-only proof API (port 4100).
+# Publishes to Cardano Preprod, so it needs a funded test wallet (see the setup guide below):
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_MIDNIGHT=false USE_MOCK_CARDANO=false \
+  pnpm --filter @trusttag/anchor anchor:start
 ```
+
+The variables are needed because `.env.example` switches the anchor off and the mocks on.
+
+**Full setup, including a test wallet:** [`apps/anchor/README.md`](apps/anchor/README.md#set-up-from-scratch).
 
 See [`apps/anchor/README.md`](apps/anchor/README.md) and [`contracts/midnight/README.md`](contracts/midnight/README.md) for environment variables and network setup. **Never commit `.env`, mnemonics, or seeds.**
 

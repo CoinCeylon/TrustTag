@@ -1,5 +1,7 @@
 # packages/cardano-client · `@trusttag/cardano-client`
 
+> **Not built in v1.1.** This is a design only; there is no code here. The working Cardano part is [`apps/anchor`](../../apps/anchor/README.md).
+
 **Owner: P3 · Cardano Lead.** Review buddy: P2. Code owner reviews: P3 + P4.
 
 The only way the app talks to Cardano. Uses Mesh SDK + Blockfrost on Preprod, and P3's Aiken contracts from `contracts/cardano/plutus.json`. Server side only.

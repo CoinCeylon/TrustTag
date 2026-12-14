@@ -14,15 +14,51 @@ Reads the public review log from Midnight, computes a Merkle root with `@trustta
 | Midnight contract | `d56b837bed4cc2ea6ab5d0bd2bf536241dee2df495bb23f78893368a2dd56acd` |
 | Cardano network | `preprod` (via Koios Preprod; Blockfrost also supported if `BLOCKFROST_PROJECT_ID` is set) |
 | Anchor Preprod address | `addr_test1qrqp9m3e226vntn67fsqufgam9xy6llf6drkcs80yh9hxnwpdethfknpup5vq9h9wrz5efypvxaftsxwrg3w45k3vj5q060v27` |
-| First live checkpoint tx | `a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6` |
-| Explorer link | https://preprod.cexplorer.io/tx/a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6 |
-| Midnight block anchored | `517772` |
+| Latest checkpoint (13 Dec 2026) | [`9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a`](https://preprod.cexplorer.io/tx/9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a): Midnight block `529676`, 38 reviews |
+| First checkpoint | [`a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6`](https://preprod.cexplorer.io/tx/a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6): Midnight block `517772`, 0 reviews |
 
-Anyone can verify that live checkpoint with zero API keys and zero wallets:
+Anyone can verify the latest checkpoint with zero API keys and zero wallets:
 
 ```bash
-pnpm --filter @trusttag/anchor anchor:verify -- --tx a19868e4c00787900ffe422bbc7afe41c3643103586e69c7f4514a5b4b6c6ea6
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
+  pnpm --filter @trusttag/anchor anchor:verify -- --tx 9a29d2faed83f67251a9e8d30f3eb981c1186b186b22378ffd8bed89bbd7e67a
 ```
+
+> **Both switches must be on.** If `ENABLE_CARDANO` or `ENABLE_ANCHOR` is `false`, the anchor is off, and `anchor:verify` prints `VERIFICATION FAILED` even for a valid checkpoint. `.env.example` sets both to `false`, so a copied `.env` switches the anchor off unless you override it as above.
+
+## Set up from scratch
+
+Only needed to **publish** checkpoints. Verifying needs no wallet.
+
+1. Install and build, from the repo root:
+
+   ```bash
+   pnpm install
+   pnpm build
+   ```
+
+2. Create a Cardano Preprod test wallet, and copy the two values it prints (`CARDANO_ANCHOR_ADDRESS` and `CARDANO_ANCHOR_MNEMONIC`) into the repo-root `.env`. The mnemonic is a secret: never commit or share it.
+
+   ```bash
+   pnpm --filter @trusttag/anchor anchor:wallet -- --new
+   ```
+
+3. Get free test ADA from the [Cardano testnet faucet](https://docs.cardano.org/cardano-testnets/tools/faucet). Choose **Preprod** and paste the `addr_test1…` address.
+4. In `.env`, set:
+
+   ```bash
+   ENABLE_CARDANO=true
+   ENABLE_ANCHOR=true
+   USE_MOCK_CARDANO=false
+   USE_MOCK_MIDNIGHT=false
+   ```
+
+5. Publish one checkpoint, then verify the Cardano transaction ID it prints:
+
+   ```bash
+   pnpm --filter @trusttag/anchor anchor:once
+   pnpm --filter @trusttag/anchor anchor:verify -- --tx <cardanoTxId>
+   ```
 
 ## Cardano provider note (Koios + Blockfrost)
 
@@ -36,7 +72,8 @@ Test networks only: `networkId` is hard-coded to `0` (Cardano Preprod) and any n
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `ENABLE_ANCHOR` | `true` | Fail-safe switch. When `false`, all writes return `null` and reads return empty |
+| `ENABLE_ANCHOR` | `true` | Fail-safe switch. When `false`, all writes return `null` and reads return empty. `.env.example` sets it to `false` |
+| `ENABLE_CARDANO` | `true` | Second switch with the same effect: the anchor runs only if neither is `false`. `.env.example` sets it to `false` |
 | `USE_MOCK_MIDNIGHT` | `false` | Use offline mock Midnight reader when `true` |
 | `MOCK_MIDNIGHT_LEDGER_FILE` | — | Optional JSON ledger snapshot for mock Midnight mode |
 | `MIDNIGHT_NETWORK` | `preview` | Midnight network name recorded in checkpoints |
@@ -68,6 +105,8 @@ Consumed only by `apps/web/src/optional` (never by `apps/server`):
 
 ## Commands
 
+The publish, verify and service commands expect the settings from [step 4](#set-up-from-scratch) in `.env`, or on the command line as shown.
+
 ```bash
 # Build workspace dependencies first (once)
 pnpm --filter @trusttag/shared build
@@ -81,14 +120,21 @@ pnpm --filter @trusttag/anchor check:one-way
 # Generate a fresh Cardano Preprod test wallet (paste values into git-ignored .env)
 pnpm --filter @trusttag/anchor anchor:wallet -- --new
 
-# Publish one checkpoint (add USE_MOCK_CARDANO=true for offline mock)
-pnpm --filter @trusttag/anchor anchor:once
+# Try it offline: no blockchain, no wallet
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_MIDNIGHT=true USE_MOCK_CARDANO=true \
+  pnpm --filter @trusttag/anchor anchor:once
+
+# Publish one checkpoint to Cardano Preprod (needs a funded test wallet)
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_MIDNIGHT=false USE_MOCK_CARDANO=false \
+  pnpm --filter @trusttag/anchor anchor:once
 
 # Verify a checkpoint on Cardano against Midnight (no wallet or API key needed)
-pnpm --filter @trusttag/anchor anchor:verify -- --tx <cardanoTxId>
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_CARDANO=false \
+  pnpm --filter @trusttag/anchor anchor:verify -- --tx <cardanoTxId>
 
-# Run hourly service + read-only HTTP proof API
-pnpm --filter @trusttag/anchor anchor:start
+# Run hourly service + read-only HTTP proof API (needs a funded test wallet)
+ENABLE_CARDANO=true ENABLE_ANCHOR=true USE_MOCK_MIDNIGHT=false USE_MOCK_CARDANO=false \
+  pnpm --filter @trusttag/anchor anchor:start
 ```
 
 ## Done
